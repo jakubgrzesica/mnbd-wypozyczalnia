@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit-tests:
+    name: Testy jednostkowe (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [api-service, auth-service]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: services/${{ matrix.service }}/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  frontend-build:
+    name: Build frontendu
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: services/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  smoke:
+    name: Smoke test docker compose
+    needs: [unit-tests, frontend-build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start stack
+        run: docker compose up -d --build
+      - name: Check seed and endpoints
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://localhost:8080/auth/login -X OPTIONS && break || sleep 3
+          done
+          docker compose logs mongo-seed
+          docker compose ps
+          curl -fsS -o /dev/null http://localhost:8080/
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/movies)
+          test "$code" = "401"
+          token=$(curl -fsS http://localhost:8080/auth/login -H 'content-type: application/json' \
+            -d '{"login":"admin","password":"Admin123!"}' | jq -r .token)
+          count=$(curl -fsS http://localhost:8080/api/movies -H "authorization: Bearer $token" | jq length)
+          echo "movies: $count"
+          test "$count" -ge 10
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Stop stack
+        if: always()
+        run: docker compose down -v
