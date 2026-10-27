@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Raport postępu prac nr 1 – Jakub Grzesica</title>
+<meta name="author" content="Jakub Grzesica">
+<style>
+  @page { size: A4; margin: 16mm 17mm 16mm 17mm; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 10.3pt; line-height: 1.42; color: #1d2330; margin: 0; }
+  h1 { font-size: 17pt; margin: 0 0 2px; color: #1f3f99; }
+  h2 { font-size: 12.2pt; margin: 14px 0 6px; color: #1f3f99; border-bottom: 1.5px solid #c9d3ee; padding-bottom: 2px; }
+  h3 { font-size: 10.6pt; margin: 9px 0 3px; }
+  p { margin: 4px 0; }
+  ul { margin: 3px 0 3px 18px; padding: 0; }
+  li { margin: 1.5px 0; }
+  .meta { display: grid; grid-template-columns: auto 1fr; gap: 1px 12px; font-size: 9.8pt; margin: 6px 0 10px; padding: 8px 12px; background: #f2f5fc; border-left: 4px solid #2f5bd3; }
+  .meta b { color: #4a5568; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.4pt; margin: 5px 0; }
+  th, td { border: 1px solid #d5dae5; padding: 3.5px 6px; text-align: left; vertical-align: top; }
+  th { background: #e9eef9; }
+  .ok { color: #13703a; font-weight: 600; white-space: nowrap; }
+  .wip { color: #a15c00; font-weight: 600; white-space: nowrap; }
+  .todo { color: #6b7280; white-space: nowrap; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f1f3f7; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 8.4pt; background: #f6f7fa; border: 1px solid #e1e4ea; padding: 6px 9px; margin: 5px 0; line-height: 1.3; white-space: pre-wrap; }
+  figure { margin: 7px 0; text-align: center; }
+  figure img { width: 100%; border: 1px solid #d5dae5; }
+  figcaption { font-size: 8.6pt; color: #6b7280; margin-top: 2px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .prob td:first-child { width: 31%; font-weight: 600; }
+  .page-break { break-before: page; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+</style>
+</head>
+<body>
+
+<h1>Raport postępu prac nr 1</h1>
+<div class="meta">
+  <b>Przedmiot</b><span>Przetwarzanie w chmurach obliczeniowych</span>
+  <b>Prowadząca</b><span>dr Magdalena Tkacz</span>
+  <b>Autor</b><span>Jakub Grzesica</span>
+  <b>Data</b><span>27.10.2026 (okres realizacji projektu: 27.10.2026 – 03.12.2026)</span>
+  <b>Temat</b><span>Wypożyczalnia wideo – aplikacja CRUD na MongoDB w architekturze mikrousług, wdrażana w Microsoft Azure z potokiem CI/CD</span>
+  <b>Repozytorium</b><span><code>github.com/jakubgrzesica/mnbd-wypozyczalnia</code> (prywatne, dostęp do udostępnienia)</span>
+</div>
+
+<h2>1. Cel projektu i zakres</h2>
+<p>Aplikacja realizuje wymagania projektu z przedmiotu <i>Modelowanie Nierelacyjnych Baz Danych</i> (wypożyczalnia filmów:
+filmy, klienci, wypożyczenia, limit 3 filmów na klienta, okres wypożyczenia 2 dni, panel administratora i klienta)
+i jednocześnie stanowi przedmiot wdrożenia chmurowego. Docelowy poziom realizacji: <b>bdb</b>. Poniżej odwzorowanie
+kryteriów oceny na planowane rozwiązania i ich bieżący stan.</p>
+<table>
+  <tr><th style="width:27%">Kryterium</th><th>Realizacja</th><th style="width:13%">Stan</th></tr>
+  <tr><td>Aplikacja CRUD w chmurze z CI/CD</td><td>Node.js/Express + React, MongoDB 8; GitHub Actions (CI) i automatyczne wdrożenie na VM w Azure (CD)</td><td class="wip">CI gotowe</td></tr>
+  <tr><td>Bezpieczeństwo przesyłania i przechowywania</td><td>Hasła: bcrypt (12 rund, sól); JWT; HTTPS: Caddy + Let's Encrypt na domenie <code>*.cloudapp.azure.com</code>; baza niedostępna z zewnątrz</td><td class="wip">bcrypt, JWT</td></tr>
+  <tr><td>VM (Terraform/Ansible) lub Docker</td><td>Oba: VM Ubuntu w Azure tworzona Terraformem, konfigurowana Ansiblem; aplikacja w <code>docker compose</code></td><td class="wip">compose gotowy</td></tr>
+  <tr><td>Mikrousługi (min. 2 komunikujące się kontenery)</td><td><code>frontend</code> (nginx), <code>auth-service</code>, <code>api-service</code>, <code>mongo</code>; komunikacja REST w obie strony</td><td class="ok">gotowe</td></tr>
+  <tr><td>Testy jednostkowe i e2e w CI/CD</td><td>Testy jednostkowe (<code>node:test</code>), smoke test stosu w CI; e2e – Playwright</td><td class="wip">jednostkowe</td></tr>
+</table>
+
+<h2>2. Wykonane prace</h2>
+<h3>2.1. Analiza i architektura</h3>
+<p>Przeanalizowano wymagania funkcjonalne i zaprojektowano architekturę mikrousług z podziałem odpowiedzialności
+i osobną bazą danych dla każdej usługi (<i>database per service</i>):</p>
+
+<svg viewBox="0 0 700 168" width="100%" xmlns="http://www.w3.org/2000/svg" style="margin:4px 0">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker></defs>
+  <rect x="2" y="60" width="92" height="44" rx="6" fill="#fff" stroke="#9aa3b5"/>
+  <text x="48" y="80" text-anchor="middle" font-size="11">Przeglądarka</text><text x="48" y="95" text-anchor="middle" font-size="9" fill="#6b7280">GUI React</text>
+  <rect x="120" y="8" width="570" height="154" rx="8" fill="#f4f7fd" stroke="#2f5bd3" stroke-dasharray="5 4"/>
+  <text x="130" y="24" font-size="9.5" fill="#2f5bd3">docker compose (lokalnie, docelowo VM w Azure)</text>
+  <line x1="94" y1="82" x2="146" y2="82" stroke="#4a5568" marker-end="url(#a)"/><text x="100" y="76" font-size="8.5" fill="#4a5568">HTTP(S)</text>
+  <rect x="148" y="56" width="120" height="52" rx="6" fill="#fff" stroke="#2f5bd3"/>
+  <text x="208" y="77" text-anchor="middle" font-size="11" font-weight="600">frontend</text><text x="208" y="93" text-anchor="middle" font-size="9" fill="#6b7280">nginx + reverse proxy</text>
+  <rect x="330" y="30" width="130" height="44" rx="6" fill="#fff" stroke="#2f5bd3"/>
+  <text x="395" y="50" text-anchor="middle" font-size="11" font-weight="600">auth-service</text><text x="395" y="64" text-anchor="middle" font-size="9" fill="#6b7280">bcrypt, JWT · :4001</text>
+  <rect x="330" y="104" width="130" height="44" rx="6" fill="#fff" stroke="#2f5bd3"/>
+  <text x="395" y="124" text-anchor="middle" font-size="11" font-weight="600">api-service</text><text x="395" y="138" text-anchor="middle" font-size="9" fill="#6b7280">filmy, klienci, wyp. · :4000</text>
+  <line x1="268" y1="72" x2="328" y2="54" stroke="#4a5568" marker-end="url(#a)"/><text x="276" y="56" font-size="8.5" fill="#4a5568">/auth/*</text>
+  <line x1="268" y1="94" x2="328" y2="122" stroke="#4a5568" marker-end="url(#a)"/><text x="278" y="122" font-size="8.5" fill="#4a5568">/api/*</text>
+  <line x1="395" y1="76" x2="395" y2="102" stroke="#c0392b" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text x="402" y="93" font-size="8.5" fill="#c0392b">/internal/* (klucz wewn.)</text>
+  <path d="M555 40 v86 a40 9 0 0 0 80 0 v-86" fill="#fff" stroke="#13703a"/><ellipse cx="595" cy="40" rx="40" ry="9" fill="#fff" stroke="#13703a"/>
+  <text x="595" y="74" text-anchor="middle" font-size="11" font-weight="600">MongoDB 8</text><text x="595" y="89" text-anchor="middle" font-size="9" fill="#6b7280">replica set rs0</text>
+  <text x="595" y="104" text-anchor="middle" font-size="9" fill="#6b7280">bazy: auth, rental</text>
+  <line x1="460" y1="52" x2="553" y2="70" stroke="#4a5568" marker-end="url(#a)"/>
+  <line x1="460" y1="126" x2="553" y2="110" stroke="#4a5568" marker-end="url(#a)"/>
+</svg>
+
+<ul>
+  <li><b>auth-service</b> – rejestracja i logowanie, hashowanie haseł bcrypt, wydawanie tokenów JWT z rolą (<code>admin</code>/<code>user</code>).</li>
+  <li><b>api-service</b> – CRUD filmów i klientów, reguły biznesowe, autoryzacja na podstawie JWT i roli.</li>
+  <li><b>Komunikacja między usługami:</b> przy rejestracji <code>auth-service</code> tworzy profil klienta w <code>api-service</code>;
+    przy usuwaniu klienta <code>api-service</code> usuwa jego konto w <code>auth-service</code>. Endpointy <code>/internal/*</code>
+    chronione są kluczem wewnętrznym i nie są wystawione przez nginx.</li>
+</ul>
+
+<h3>2.2. Model danych w MongoDB</h3>
+<ul>
+  <li>Kolekcje <code>movies</code>, <code>customers</code>, <code>rentals</code> (baza <code>rental</code>) oraz <code>users</code> (baza <code>auth</code>) z walidacją <code>$jsonSchema</code>.</li>
+  <li>Wypożyczenie przechowuje osadzony snapshot klienta i filmu (szybki odczyt listy wypożyczeń bez złączeń).</li>
+  <li>Unikalny indeks częściowy na <code>movie._id</code> dla <code>active: true</code> – baza sama blokuje podwójne wypożyczenie filmu.</li>
+  <li>Unikalność tytułów i loginów niezależna od wielkości liter (collation <code>pl</code>, strength 2); polskie sortowanie.</li>
+  <li>Dane startowe: 12 filmów, 5 klientów z kontami, administrator, 4 aktywne wypożyczenia (w tym 1 przeterminowane) i 2 zakończone.</li>
+</ul>
+
+<h3>2.3. Implementacja i konteneryzacja</h3>
+<ul>
+  <li>API: lista filmów z dostępnością (agregacja <code>$lookup</code>), wyszukiwaniem po tytule/gatunku i sortowaniem; szczegóły filmu;
+    dodawanie, edycja i usuwanie filmów i klientów z obsługą błędów (duplikat tytułu – 409, usunięcie wypożyczonego filmu – 409,
+    usunięcie klienta z aktywnymi wypożyczeniami – 409, walidacja danych – 400, brak uprawnień – 403).</li>
+  <li>GUI w stylistyce retro wypożyczalni VHS: logowanie, katalog filmów z wyszukiwaniem, sortowaniem, oznaczeniem filmów
+    wypożyczonych (z terminem zwrotu) i oknem szczegółów (rys. 1).</li>
+  <li>Obrazy Docker dla każdej usługi (Node 24 Alpine, uruchamiane jako użytkownik nieuprzywilejowany, healthcheck),
+    frontend budowany wieloetapowo i serwowany przez nginx; całość uruchamiana jednym poleceniem <code>docker compose up</code>.</li>
+</ul>
+
+<div class="two">
+  <figure><img src="img/02-lista-filmow.png" alt=""><figcaption>Rys. 1a. Lista filmów (panel administratora)</figcaption></figure>
+  <figure><img src="img/03-szczegoly.png" alt=""><figcaption>Rys. 1b. Szczegóły filmu</figcaption></figure>
+</div>
+
+<h3>2.4. Potok CI (GitHub Actions)</h3>
+<p>Każdy push uruchamia: testy jednostkowe obu usług (14 testów – reguły wypożyczeń, walidacja, hashowanie haseł, JWT),
+build frontendu oraz smoke test – zbudowanie i uruchomienie całego stosu <code>docker compose</code>, weryfikację danych
+startowych, odmowy dostępu bez tokenu i logowania administratora.</p>
+<pre>✓ main CI · 40505983309
+  ✓ Build frontendu                        8s
+  ✓ Testy jednostkowe (api-service)       10s
+  ✓ Testy jednostkowe (auth-service)      11s
+  ✓ Smoke test docker compose          2m25s</pre>
+
+<h2>3. Napotkane problemy i sposób rozwiązania</h2>
+<table class="prob">
+  <tr><th>Problem</th><th>Rozwiązanie</th></tr>
+  <tr><td>Transakcje MongoDB (potrzebne przy wypożyczaniu: limit 3 filmów + zapis) nie działają na pojedynczej instancji.</td>
+      <td>MongoDB uruchomiony jako jednowęzłowy replica set <code>rs0</code>; inicjalizacja zestawu wykonywana w healthchecku kontenera, a usługi startują dopiero po jego poprawnym uruchomieniu i załadowaniu danych.</td></tr>
+  <tr><td>Port 27017 na komputerze deweloperskim zajęty przez lokalną usługę MongoDB.</td>
+      <td>Kontenerowa baza wystawiona na hoście pod <code>127.0.0.1:27018</code> (tylko lokalnie); usługi w sieci Dockera nadal używają 27017.</td></tr>
+  <tr><td>Rejestracja obejmuje dwie usługi i dwie bazy – brak wspólnej transakcji.</td>
+      <td>Wzorzec kompensacji: jeśli zapis konta w <code>auth-service</code> się nie powiedzie, utworzony wcześniej profil klienta jest usuwany w <code>api-service</code>.</td></tr>
+  <tr><td>Denormalizacja (snapshot klienta i tytułu w wypożyczeniu) grozi niespójnością po edycji danych.</td>
+      <td>Edycja klienta/filmu aktualizuje snapshot w aktywnych wypożyczeniach; zakończone zachowują dane historyczne.</td></tr>
+  <tr><td>„Matrix” i „matrix” traktowane jako różne tytuły.</td>
+      <td>Indeks unikalny z collation <code>pl</code>, strength 2 oraz sprawdzanie duplikatów z tą samą collation.</td></tr>
+  <tr><td>CI: ostrzeżenia o wycofywaniu Node 20 w akcjach GitHub; <code>node --test test/</code> w Node 24 nie wykrywał katalogu.</td>
+      <td>Aktualizacja <code>actions/checkout</code> i <code>actions/setup-node</code> do v5; uruchamianie testów wzorcem <code>test/**/*.test.js</code>.</td></tr>
+</table>
+
+<h2>4. Plan na kolejne dwa tygodnie (28.10 – 10.11.2026)</h2>
+<ul>
+  <li><b>Azure:</b> aktywacja subskrypcji Azure for Students, konfiguracja Azure CLI i service principal dla Terraform/GitHub Actions.</li>
+  <li><b>Terraform:</b> grupa zasobów, sieć wirtualna, NSG (tylko 22/80/443), publiczny IP z etykietą DNS, VM Ubuntu 24.04; zdalny stan w Azure Storage.</li>
+  <li><b>Ansible:</b> playbook instalujący Dockera i wdrażający aplikację na VM.</li>
+  <li><b>Aplikacja:</b> moduł wypożyczeń i zwrotów (transakcje, limit 3 filmów, 2 dni), lista wypożyczeń z sortowaniem i wyszukiwaniem;
+    GUI: rejestracja, zarządzanie klientami i filmami, „moje wypożyczenia” dla klienta.</li>
+  <li><b>Testy:</b> testy integracyjne API z bazą MongoDB uruchamianą w CI.</li>
+</ul>
+<table>
+  <tr><th style="width:24%">Etap</th><th>Zakres</th></tr>
+  <tr><td>27.10 – 09.11 <span class="ok">w toku</span></td><td>Analiza, architektura, model danych, mikrousługi, docker compose, CI, start infrastruktury Azure</td></tr>
+  <tr><td>10.11 – 23.11 <span class="todo">planowany</span></td><td>Pełna funkcjonalność i GUI, Terraform + Ansible, HTTPS, wdrożenie ciągłe (CD) z GitHub Actions</td></tr>
+  <tr><td>24.11 – 03.12 <span class="todo">planowany</span></td><td>Testy e2e (Playwright) w potoku, zabezpieczenie bazy (uwierzytelnianie), nagłówki bezpieczeństwa, limity zapytań, dokumentacja, oddanie</td></tr>
+</table>
+
+</body>
+</html>
