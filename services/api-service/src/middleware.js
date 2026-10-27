@@ -1,0 +1,41 @@
+import jwt from 'jsonwebtoken';
+import { ValidationError } from './validation.js';
+
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function authenticate(secret) {
+  return (req, res, next) => {
+    const [type, token] = (req.headers.authorization ?? '').split(' ');
+    if (type !== 'Bearer' || !token) return res.status(401).json({ error: 'Wymagane logowanie' });
+    try {
+      req.user = jwt.verify(token, secret);
+      next();
+    } catch {
+      res.status(401).json({ error: 'Nieprawidłowy lub wygasły token' });
+    }
+  };
+}
+
+export const requireRole = (role) => (req, res, next) =>
+  req.user?.role === role ? next() : res.status(403).json({ error: 'Brak uprawnień' });
+
+export const internalOnly = (key) => (req, res, next) =>
+  req.headers['x-internal-key'] === key ? next() : res.status(403).json({ error: 'Brak dostępu' });
+
+// Express 5 forwards rejected promises from async handlers here
+export function errorHandler(err, req, res, _next) {
+  if (err instanceof ValidationError) {
+    return res.status(400).json({ error: err.message, details: err.errors });
+  }
+  if (err?.code === 11000) {
+    return res.status(409).json({ error: 'Rekord o takich danych już istnieje' });
+  }
+  if (err?.status) return res.status(err.status).json({ error: err.message });
+  console.error(err);
+  res.status(500).json({ error: 'Błąd serwera' });
+}
