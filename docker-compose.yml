@@ -1,0 +1,67 @@
+name: wypozyczalnia
+
+services:
+  mongo:
+    image: mongo:8.0
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "127.0.0.1:27018:27017"
+    healthcheck:
+      # initiates the single-node replica set on first start (needed for transactions)
+      test:
+        [
+          "CMD",
+          "mongosh",
+          "--quiet",
+          "--eval",
+          "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }",
+        ]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 10s
+
+  mongo-seed:
+    image: mongo:8.0
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - ./db/seed:/seed:ro
+    entrypoint: ["mongosh", "mongodb://mongo:27017/?replicaSet=rs0", "--quiet", "/seed/seed.js"]
+    restart: "no"
+
+  auth-service:
+    build: ./services/auth-service
+    environment:
+      MONGO_URL: mongodb://mongo:27017/?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret}
+      INTERNAL_KEY: ${INTERNAL_KEY:-dev-internal-key}
+      API_SERVICE_URL: http://api-service:4000
+    depends_on:
+      mongo-seed:
+        condition: service_completed_successfully
+
+  api-service:
+    build: ./services/api-service
+    environment:
+      MONGO_URL: mongodb://mongo:27017/?replicaSet=rs0
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret}
+      INTERNAL_KEY: ${INTERNAL_KEY:-dev-internal-key}
+      AUTH_SERVICE_URL: http://auth-service:4001
+    depends_on:
+      mongo-seed:
+        condition: service_completed_successfully
+
+  frontend:
+    build: ./services/frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api-service
+      - auth-service
+
+volumes:
+  mongo-data:
