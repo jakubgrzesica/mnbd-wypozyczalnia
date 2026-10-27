@@ -14,7 +14,7 @@ przeglądarka ──HTTP──▶ frontend (nginx + React)
                          └── /auth/* ──▶ auth-service :4001 ──┤
                                 api ◀── /internal/* ──▶ auth  │
                                                               ▼
-                                         MongoDB 8 (replica set rs0)
+                                         MongoDB 7 (replica set rs0)
                                          bazy: rental, auth
 ```
 
@@ -23,7 +23,7 @@ przeglądarka ──HTTP──▶ frontend (nginx + React)
 | `frontend`     | GUI (React + Vite), reverse proxy nginx                                 | –        |
 | `auth-service` | rejestracja, logowanie, hashowanie haseł (bcrypt), wydawanie tokenów JWT | `auth`   |
 | `api-service`  | filmy, klienci, wypożyczenia, reguły biznesowe                          | `rental` |
-| `mongo`        | MongoDB 8 jako jednowęzłowy replica set (transakcje)                    | –        |
+| `mongo`        | MongoDB 7 jako jednowęzłowy replica set (transakcje)                    | –        |
 
 Komunikacja między usługami:
 - rejestracja: `auth-service` → `POST /internal/customers` w `api-service` (utworzenie profilu klienta),
