@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars and fill in (terraform.tfvars is not committed).
+subscription_id = "00000000-0000-0000-0000-000000000000"
+
+# optional overrides
+# location         = "swedencentral"
+# vm_size          = "Standard_B2als_v2"
+# ssh_source_cidrs = ["203.0.113.10/32"]
