@@ -41,6 +41,19 @@ jobs:
       - run: npm ci
       - run: npm run build
 
+  terraform:
+    name: Walidacja Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
   smoke:
     name: Smoke test docker compose
     needs: [unit-tests, frontend-build]
