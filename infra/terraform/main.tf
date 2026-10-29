@@ -29,6 +29,11 @@ resource "azurerm_subnet" "app" {
   resource_group_name  = azurerm_resource_group.main.name
   virtual_network_name = azurerm_virtual_network.main.name
   address_prefixes     = ["10.10.1.0/24"]
+
+  # the subnet references the VNet by name, so recreate it explicitly whenever the VNet is replaced
+  lifecycle {
+    replace_triggered_by = [azurerm_virtual_network.main.id]
+  }
 }
 
 resource "azurerm_network_security_group" "app" {

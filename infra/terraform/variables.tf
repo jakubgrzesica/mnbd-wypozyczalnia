@@ -4,9 +4,9 @@ variable "subscription_id" {
 }
 
 variable "location" {
-  description = "Azure region (Azure for Students allows only selected regions)"
+  description = "Azure region (Azure for Students allows only selected regions; swedencentral had no B2als_v2 capacity)"
   type        = string
-  default     = "swedencentral"
+  default     = "denmarkeast"
 }
 
 variable "prefix" {
