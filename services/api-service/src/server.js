@@ -6,7 +6,7 @@ import { connect } from './db.js';
 const { client, db } = await connect(config.mongoUrl, config.dbName);
 const authClient = createAuthClient({ baseUrl: config.authServiceUrl, internalKey: config.internalKey });
 
-const server = createApp({ db, config, authClient }).listen(config.port, () => {
+const server = createApp({ db, client, config, authClient }).listen(config.port, () => {
   console.log(`api-service listening on :${config.port}`);
 });
 
