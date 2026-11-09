@@ -335,3 +335,145 @@ tr.unavailable td.title {
   color: var(--mustard);
   letter-spacing: 0.1em;
 }
+
+/* ---------- tabs ---------- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  max-width: 1180px;
+  margin: 18px auto 0;
+  padding: 0 16px;
+  border-bottom: 2px solid var(--brown);
+}
+
+.tabs button {
+  background: var(--paper-dark);
+  color: var(--brown);
+  border: 2px solid var(--brown);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  box-shadow: none;
+  margin-bottom: -2px;
+}
+
+.tabs button.active {
+  background: var(--card);
+  color: var(--rust);
+}
+
+main {
+  margin-top: 20px;
+}
+
+/* ---------- forms and buttons ---------- */
+select,
+textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-bottom: 2px solid var(--brown);
+  border-radius: 2px;
+  background: #fffaf0;
+  color: var(--ink);
+  font: 1rem 'Courier New', monospace;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.form-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  align-items: center;
+}
+
+.actions select {
+  flex: 1;
+}
+
+.row-actions {
+  white-space: nowrap;
+}
+
+.row-actions button + button {
+  margin-left: 6px;
+}
+
+button.small {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  box-shadow: 2px 2px 0 var(--brown-dark);
+}
+
+button.ghost {
+  background: var(--paper-dark);
+  color: var(--brown-dark);
+}
+
+button.danger {
+  background: var(--brown-dark);
+}
+
+button.link {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--rust);
+  text-transform: none;
+  letter-spacing: 0;
+  text-decoration: underline;
+  padding: 4px;
+}
+
+.vhs-spine button.link {
+  color: var(--mustard);
+  text-decoration: none;
+  font-size: 1rem;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- messages ---------- */
+.flash {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  font-weight: bold;
+}
+
+.flash.ok {
+  color: var(--olive);
+  background: rgb(95 107 46 / 0.08);
+}
+
+.flash.error {
+  color: var(--rust);
+  background: rgb(164 80 42 / 0.08);
+}
+
+.stamp.out {
+  color: var(--brown);
+}
+
+tr.static {
+  cursor: default;
+}
+
+.small {
+  font-size: 0.75rem;
+}
+
+.mono {
+  font-family: 'Courier New', monospace;
+}

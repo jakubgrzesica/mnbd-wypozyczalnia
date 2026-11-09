@@ -1,9 +1,26 @@
 import { useEffect, useState } from 'react';
-import { ApiError, getMovie, listMovies, login, me, session } from './api.js';
+import { ApiError, login, me, register, session } from './api.js';
+import Customers from './Customers.jsx';
+import Movies from './Movies.jsx';
+import Rentals from './Rentals.jsx';
+import { Field, useForm } from './ui.jsx';
+
+const TABS = {
+  admin: [
+    ['movies', 'Katalog'],
+    ['rentals', 'Wypożyczenia'],
+    ['customers', 'Klienci'],
+  ],
+  user: [
+    ['movies', 'Katalog'],
+    ['rentals', 'Moje wypożyczenia'],
+  ],
+};
 
 export default function App() {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
+  const [tab, setTab] = useState('movies');
 
   useEffect(() => {
     if (!session.token) return setReady(true);
@@ -16,6 +33,7 @@ export default function App() {
   const logout = () => {
     session.clear();
     setUser(null);
+    setTab('movies');
   };
 
   if (!ready) return null;
@@ -36,20 +54,35 @@ export default function App() {
           </div>
         )}
       </header>
-      <main>{user ? <Movies /> : <LoginForm onLogin={setUser} />}</main>
+      {user && (
+        <nav className="tabs">
+          {TABS[user.role === 'admin' ? 'admin' : 'user'].map(([key, label]) => (
+            <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+      <main>
+        {!user && <Entry onLogin={setUser} />}
+        {user && tab === 'movies' && <Movies user={user} />}
+        {user && tab === 'rentals' && <Rentals user={user} />}
+        {user && tab === 'customers' && user.role === 'admin' && <Customers />}
+      </main>
     </>
   );
 }
 
-function LoginForm({ onLogin }) {
-  const [form, setForm] = useState({ login: '', password: '' });
+function Entry({ onLogin }) {
+  const [mode, setMode] = useState('login');
+  const [form, bind] = useForm({ login: '', password: '', firstName: '', lastName: '', address: '', phone: '' });
   const [error, setError] = useState('');
 
   const submit = async (e) => {
     e.preventDefault();
     setError('');
     try {
-      const { token } = await login(form.login, form.password);
+      const { token } = mode === 'login' ? await login(form.login, form.password) : await register(form);
       session.set(token);
       onLogin(await me());
     } catch (err) {
@@ -57,136 +90,35 @@ function LoginForm({ onLogin }) {
     }
   };
 
+  const isLogin = mode === 'login';
   return (
     <form className="card login" onSubmit={submit}>
-      <h2>Karta członkowska</h2>
-      <p className="hint">Zaloguj się, aby przeglądać i wypożyczać filmy.</p>
-      <label>
-        Login
-        <input value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} autoFocus />
-      </label>
-      <label>
-        Hasło
-        <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-      </label>
+      <h2>{isLogin ? 'Karta członkowska' : 'Nowa karta'}</h2>
+      <p className="hint">
+        {isLogin ? 'Zaloguj się, aby przeglądać i wypożyczać filmy.' : 'Załóż konto – wypożyczysz do 3 filmów naraz.'}
+      </p>
+      <Field label="Login" {...bind('login')} autoFocus required />
+      <Field label="Hasło" type="password" {...bind('password')} required />
+      {!isLogin && (
+        <>
+          <Field label="Imię" {...bind('firstName')} required />
+          <Field label="Nazwisko" {...bind('lastName')} required />
+          <Field label="Adres" {...bind('address')} required />
+          <Field label="Telefon" {...bind('phone')} required />
+        </>
+      )}
       {error && <p className="error">{error}</p>}
-      <button type="submit">Zaloguj</button>
+      <button type="submit">{isLogin ? 'Zaloguj' : 'Zarejestruj'}</button>
+      <button
+        type="button"
+        className="link"
+        onClick={() => {
+          setMode(isLogin ? 'register' : 'login');
+          setError('');
+        }}
+      >
+        {isLogin ? 'Nie masz karty? Zarejestruj się' : 'Masz już kartę? Zaloguj się'}
+      </button>
     </form>
-  );
-}
-
-const COLUMNS = [
-  ['lp', 'Lp.'],
-  ['title', 'Tytuł'],
-  ['genre', 'Gatunek'],
-  ['director', 'Reżyser'],
-  ['durationMin', 'Czas'],
-];
-
-function Movies() {
-  const [movies, setMovies] = useState([]);
-  const [query, setQuery] = useState({ q: '', genre: '', sort: 'title', order: 'asc' });
-  const [selected, setSelected] = useState(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      listMovies(query)
-        .then(setMovies)
-        .catch((err) => setError(err.message));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [query]);
-
-  const toggleSort = (field) =>
-    setQuery((q) => ({ ...q, sort: field, order: q.sort === field && q.order === 'asc' ? 'desc' : 'asc' }));
-
-  const showDetails = async (id) => setSelected(await getMovie(id));
-  const available = movies.filter((m) => m.available).length;
-
-  return (
-    <div className="shelf">
-      <aside className="card filters">
-        <h2>Szukaj</h2>
-        <label>
-          Tytuł
-          <input value={query.q} onChange={(e) => setQuery({ ...query, q: e.target.value })} />
-        </label>
-        <label>
-          Gatunek
-          <input value={query.genre} onChange={(e) => setQuery({ ...query, genre: e.target.value })} />
-        </label>
-        <p className="count">
-          Na półce: {available} / {movies.length}
-        </p>
-      </aside>
-
-      <section className="card">
-        <h2>Katalog filmów</h2>
-        {error && <p className="error">{error}</p>}
-        <table>
-          <thead>
-            <tr>
-              {COLUMNS.map(([field, label]) => (
-                <th key={field} onClick={() => field !== 'lp' && toggleSort(field)}>
-                  {label}
-                  {query.sort === field && (query.order === 'asc' ? ' ▲' : ' ▼')}
-                </th>
-              ))}
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {movies.map((m) => (
-              <tr key={m._id} className={m.available ? '' : 'unavailable'} onClick={() => showDetails(m._id)}>
-                <td className="lp">{String(m.lp).padStart(2, '0')}</td>
-                <td className="title">{m.title}</td>
-                <td>{m.genre}</td>
-                <td>{m.director}</td>
-                <td className="time">{m.durationMin} min</td>
-                <td>
-                  {m.available ? (
-                    <span className="stamp free">dostępny</span>
-                  ) : (
-                    <span className="stamp taken">do {new Date(m.dueAt).toLocaleDateString('pl-PL')}</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      {selected && <MovieDetails movie={selected} onClose={() => setSelected(null)} />}
-    </div>
-  );
-}
-
-function MovieDetails({ movie, onClose }) {
-  const stars = Math.round(movie.rating / 2);
-  return (
-    <div className="backdrop" onClick={onClose}>
-      <div className="card modal" onClick={(e) => e.stopPropagation()}>
-        <div className="vhs-spine">
-          <span>VHS · {movie.genre}</span>
-          <span>{movie.durationMin} min</span>
-        </div>
-        <div className="vhs-body">
-          <h3>{movie.title}</h3>
-          <p className="muted">reż. {movie.director}</p>
-          <p>
-            <span className="rating">{'★'.repeat(stars)}{'☆'.repeat(5 - stars)}</span> {movie.rating}/10
-          </p>
-          <p>{movie.description}</p>
-          <p>
-            <strong>Obsada:</strong> {movie.actors?.join(', ') || '—'}
-          </p>
-          <p className="muted">
-            W kolekcji od {new Date(movie.addedAt).toLocaleDateString('pl-PL')} ·{' '}
-            {movie.available ? 'dostępny' : `wypożyczony do ${new Date(movie.dueAt).toLocaleDateString('pl-PL')}`}
-          </p>
-          <button onClick={onClose}>Zamknij</button>
-        </div>
-      </div>
-    </div>
   );
 }

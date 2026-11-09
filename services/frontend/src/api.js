@@ -14,7 +14,8 @@ export const session = {
 
 export class ApiError extends Error {
   constructor(status, body) {
-    super(body?.error ?? `Błąd ${status}`);
+    const details = body?.details ? ': ' + Object.values(body.details).join(', ') : '';
+    super((body?.error ?? `Błąd ${status}`) + details);
     this.status = status;
     this.details = body?.details;
   }
@@ -30,7 +31,23 @@ export async function request(path, { method = 'GET', body } = {}) {
   return data;
 }
 
+const query = (params) => new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+
 export const login = (login, password) => request('/auth/login', { method: 'POST', body: { login, password } });
+export const register = (data) => request('/auth/register', { method: 'POST', body: data });
 export const me = () => request('/auth/me');
-export const listMovies = (params) => request(`/api/movies?${new URLSearchParams(params)}`);
+
+export const listMovies = (params) => request(`/api/movies?${query(params)}`);
 export const getMovie = (id) => request(`/api/movies/${id}`);
+export const createMovie = (data) => request('/api/movies', { method: 'POST', body: data });
+export const updateMovie = (id, data) => request(`/api/movies/${id}`, { method: 'PUT', body: data });
+export const deleteMovie = (id) => request(`/api/movies/${id}`, { method: 'DELETE' });
+
+export const listCustomers = (params = {}) => request(`/api/customers?${query(params)}`);
+export const createCustomer = (data) => request('/api/customers', { method: 'POST', body: data });
+export const updateCustomer = (id, data) => request(`/api/customers/${id}`, { method: 'PUT', body: data });
+export const deleteCustomer = (id) => request(`/api/customers/${id}`, { method: 'DELETE' });
+
+export const listRentals = (params) => request(`/api/rentals?${query(params)}`);
+export const rentMovie = (data) => request('/api/rentals', { method: 'POST', body: data });
+export const returnRental = (id) => request(`/api/rentals/${id}/return`, { method: 'POST' });
