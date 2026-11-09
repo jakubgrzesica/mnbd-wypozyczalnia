@@ -25,6 +25,33 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  integration-tests:
+    name: Testy integracyjne (MongoDB)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api-service
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: services/api-service/package-lock.json
+      - name: MongoDB 7.0 (replica set – transakcje)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:7.0 --replSet rs0
+          for i in $(seq 1 30); do
+            out=$(docker exec mongo mongosh --quiet --eval 'try { rs.status() } catch (e) { rs.initiate() }; db.hello().isWritablePrimary' 2>/dev/null || true)
+            [ "$out" = "true" ] && break
+            sleep 2
+          done
+          echo "primary: $out"
+      - run: npm ci
+      - run: npm run test:integration
+        env:
+          MONGO_URL: mongodb://localhost:27017/?directConnection=true
+
   frontend-build:
     name: Build frontendu
     runs-on: ubuntu-latest
@@ -56,7 +83,7 @@ jobs:
 
   smoke:
     name: Smoke test docker compose
-    needs: [unit-tests, frontend-build]
+    needs: [unit-tests, integration-tests, frontend-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
