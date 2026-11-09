@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Raport postępu prac nr 2</title>
+<meta name="author" content="Jakub Grzesica">
+<style>
+  @page { size: A4; margin: 17mm 19mm 15mm 19mm; }
+  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.3; color: #000; margin: 0; }
+  h1 { font-size: 15pt; margin: 0 0 6px; }
+  h2 { font-size: 12pt; margin: 14px 0 4px; }
+  h3 { font-size: 11pt; margin: 8px 0 2px; }
+  p { margin: 3px 0; }
+  ul { margin: 2px 0 2px 20px; padding: 0; }
+  li { margin: 1px 0; }
+  img { width: 100%; }
+  .shots { display: flex; gap: 8px; margin: 6px 0 2px; }
+  .shots div { flex: 1; font-size: 9pt; text-align: center; }
+</style>
+</head>
+<body>
+
+<h1>Raport postępu prac nr 2</h1>
+<p>Przedmiot: Przetwarzanie w chmurach obliczeniowych<br>
+Prowadząca: dr Magdalena Tkacz<br>
+Autor: Jakub Grzesica<br>
+Data: 10.11.2026<br>
+Temat: Wypożyczalnia wideo – aplikacja CRUD na MongoDB w architekturze mikrousług, wdrażana w Microsoft Azure z potokiem CI/CD</p>
+
+<h2>1. Stan projektu</h2>
+<p><b>Aplikacja działa w chmurze</b> pod adresem https://mnbd-wypozyczalnia.denmarkeast.cloudapp.azure.com
+(maszyna wirtualna w Azure utworzona Terraformem i skonfigurowana Ansiblem). Stan kryteriów oceny:</p>
+<ul>
+  <li>Aplikacja CRUD w chmurze z CI/CD – zrealizowane: aplikacja wdrożona w Azure, potok CI/CD z 7 zadaniami; każda zmiana na gałęzi main po przejściu testów jest automatycznie wdrażana na serwer.</li>
+  <li>Bezpieczeństwo – zrealizowane: HTTPS z certyfikatem Let's Encrypt (przekierowanie HTTP→HTTPS, HSTS), hasła bcrypt,
+    JWT, losowe sekrety aplikacji na serwerze; z internetu dostępne tylko porty 80 i 443.</li>
+  <li>VM (Terraform/Ansible) lub Docker – zrealizowane oba warianty: Terraform (infrastruktura), Ansible (konfiguracja i wdrożenie), docker compose.</li>
+  <li>Mikrousługi – zrealizowane: caddy, frontend, auth-service, api-service, MongoDB.</li>
+  <li>Testy w CI/CD – testy jednostkowe (14), integracyjne z MongoDB (8), smoke test, walidacja Terraform; testy e2e w przygotowaniu.</li>
+</ul>
+
+<h2>2. Wykonane prace (28.10 – 10.11.2026)</h2>
+
+<h3>2.1. Infrastruktura w Azure – Terraform</h3>
+<ul>
+  <li>Analiza ograniczeń subskrypcji Azure for Students (5 dozwolonych regionów, brak rozmiarów B1s/B2s), rejestracja dostawców
+    Compute/Network/Storage, wybór maszyny Standard_B2als_v2 (2 vCPU, 4 GB RAM).</li>
+  <li>Zdalny stan Terraform w osobnym koncie Azure Storage (wersjonowanie, TLS 1.2, brak dostępu publicznego).</li>
+  <li>Zasoby: grupa zasobów, sieć wirtualna z podsiecią, NSG (porty 22, 80, 443), statyczny publiczny IP z nazwą DNS,
+    maszyna Ubuntu 24.04 z logowaniem wyłącznie kluczem SSH. Weryfikacja: terraform plan bez różnic, logowanie SSH.</li>
+</ul>
+
+<h3>2.2. Konfiguracja i wdrożenie – Ansible</h3>
+<ul>
+  <li>Playbook instaluje Docker Engine i Docker Compose z oficjalnego repozytorium, przesyła na serwer archiwum ostatniego
+    commitu (git archive), tworzy plik .env z losowymi sekretami (tylko przy pierwszym wdrożeniu, uprawnienia 600),
+    buduje obrazy, uruchamia kontenery i sprawdza odpowiedź aplikacji przez HTTPS.</li>
+  <li>Ansible uruchamiany w kontenerze Docker (wersja ansible-core przypięta), więc działa tak samo na Windowsie i w GitHub Actions.</li>
+  <li>Konfiguracja produkcyjna (docker-compose.prod.yml): Caddy jako jedyny kontener wystawiony na zewnątrz, automatyczny
+    certyfikat Let's Encrypt, nagłówek HSTS; baza danych i usługi bez portów publicznych; restart kontenerów po awarii.</li>
+  <li>Weryfikacja z zewnątrz: certyfikat Let's Encrypt, przekierowanie 308 z HTTP, nagłówki bezpieczeństwa,
+    porty 27017/4000/4001/8080 zamknięte, endpointy wewnętrzne niedostępne.</li>
+</ul>
+
+<h3>2.3. Aplikacja – wypożyczenia i interfejs</h3>
+<ul>
+  <li>Wypożyczanie filmu (po id lub tytule, dla klienta wskazanego przez id lub imię i nazwisko) i zwroty (tylko administrator);
+    lista wypożyczeń z wyszukiwaniem po kliencie, tytule, dniu i statusie oraz sortowaniem; oznaczanie wypożyczeń po terminie.</li>
+  <li>Reguły w transakcji MongoDB: limit 3 filmów i dostępność filmu. Test 5 równoczesnych wypożyczeń dla jednego klienta:
+    przeszły dokładnie 3; test 3 równoczesnych wypożyczeń tego samego filmu: przeszło 1.</li>
+  <li>GUI: zakładki administratora (katalog z dodawaniem, edycją i usuwaniem filmów, wypożyczenia ze zwrotami, klienci),
+    rejestracja nowych użytkowników, wypożyczanie i lista „Moje wypożyczenia” dla klienta.</li>
+</ul>
+
+<div class="shots">
+  <div><img src="img2/02-wypozyczenia-admin.png" alt=""><br>Rys. 1. Wypożyczenia po terminie (administrator)</div>
+  <div><img src="img2/01-wypozycz-klientowi.png" alt=""><br>Rys. 2. Wypożyczenie filmu klientowi</div>
+</div>
+
+<h3>2.4. Potok CI/CD (GitHub Actions)</h3>
+<ul>
+  <li>Testy jednostkowe obu usług, testy integracyjne wypożyczeń na MongoDB 7.0 w trybie replica set (transakcje, limit,
+    współbieżność, uprawnienia), build frontendu, walidacja Terraform, smoke test całego stosu.</li>
+  <li>Wdrożenie ciągłe (CD): po przejściu wszystkich testów GitHub Actions uruchamia ten sam playbook Ansible z osobnym kluczem wdrożeniowym przechowywanym jako sekret repozytorium. Pierwsze automatyczne wdrożenie: przebieg 42722901983 – 7/7 zadań zakończonych sukcesem.</li>
+</ul>
+
+<h2>3. Problemy i rozwiązania</h2>
+<ul>
+  <li>Uczelniana polityka dostępu wymaga MFA przy tworzeniu zasobów (AADSTS50076) – ponowne logowanie Azure CLI z parametrem claims-challenge.</li>
+  <li>Dwukrotny błąd AllocationFailed (brak wolnych maszyn) w Sweden Central – przeniesienie infrastruktury do Denmark East
+    (zmiana jednej zmiennej) po sprawdzeniu dostępności rozmiarów w dozwolonych regionach.</li>
+  <li>Przy przenoszeniu podsieć nie została odtworzona (odwołanie do sieci po nazwie) – reguła replace_triggered_by.
+    Chwilowe błędy 404 API nowego regionu – weryfikacja stanu w Azure CLI i terraform untaint zamiast ponownego tworzenia zasobów.</li>
+  <li>Zmiana kluczy SSH maszyny w Terraformie wymusza jej ponowne utworzenie – dodatkowe klucze (wdrożeniowy klucz CI)
+    dopisuje playbook Ansible, bez zmian w infrastrukturze.</li>
+  <li>Ansible nie działa natywnie na Windowsie i ignoruje ansible.cfg w katalogu z prawami zapisu dla wszystkich (montowanie
+    katalogów Windows) – uruchamianie w kontenerze z jawnie wskazaną konfiguracją.</li>
+  <li>Samo zliczanie aktywnych wypożyczeń w transakcji nie chroni limitu przy równoczesnych żądaniach – transakcja najpierw zapisuje
+    znacznik w dokumencie klienta, więc równoległe transakcje tego samego klienta wchodzą w konflikt i są ponawiane.</li>
+  <li>Filtr wypożyczeń po dniu liczył dobę w UTC – ustawienie strefy czasowej Europe/Warsaw w kontenerze api-service.</li>
+</ul>
+
+<h2>4. Realizacja planu z poprzedniego raportu</h2>
+<ul>
+  <li>Terraform, Ansible i pierwsze wdrożenie w chmurze – zrealizowane.</li>
+  <li>Moduł wypożyczeń i zwrotów, rozbudowa GUI (rejestracja, klienci, filmy, wypożyczenia) – zrealizowane.</li>
+  <li>Testy integracyjne API z MongoDB w potoku – zrealizowane.</li>
+  <li>Ponad plan: HTTPS (zaplanowany na kolejny etap) oraz automatyczne wdrażanie (CD).</li>
+</ul>
+
+<h2>5. Plan na kolejne dwa tygodnie (11.11 – 24.11.2026) – etap końcowy</h2>
+<ul>
+  <li>Testy e2e (Playwright) w potoku – scenariusze przeklikania aplikacji przez administratora i klienta są już przygotowane
+    i sprawdzone lokalnie; do zrobienia uruchamianie w GitHub Actions.</li>
+  <li>Uwierzytelnianie w MongoDB (użytkownicy bazy, plik klucza replica set), limit prób logowania.</li>
+  <li>Kopia zapasowa bazy na maszynie (mongodump) i procedura odtworzenia.</li>
+  <li>Dokumentacja projektu, przygotowanie stanowiska do prezentacji (laptop – klucz SSH, uruchomienie lokalne).</li>
+</ul>
+<p>25.11 – 03.12: próba generalna prezentacji, poprawki, oddanie projektu.</p>
+
+</body>
+</html>
