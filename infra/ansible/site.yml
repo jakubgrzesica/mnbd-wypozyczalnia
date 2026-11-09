@@ -50,6 +50,17 @@
         groups: docker
         append: true
 
+    # extra SSH keys (CI deploy key, laptop) are managed here, not in Terraform:
+    # changing admin_ssh_key in Terraform would recreate the VM
+    - name: Dodatkowe klucze SSH (ssh_keys/*.pub)
+      ansible.builtin.lineinfile:
+        path: "/home/{{ ansible_user | default('azureuser') }}/.ssh/authorized_keys"
+        line: "{{ lookup('ansible.builtin.file', item) }}"
+        create: true
+        owner: "{{ ansible_user | default('azureuser') }}"
+        mode: "0600"
+      loop: "{{ query('ansible.builtin.fileglob', playbook_dir ~ '/ssh_keys/*.pub') }}"
+
     # ---------- aplikacja ----------
     - name: Katalog aplikacji
       ansible.builtin.file:
