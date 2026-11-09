@@ -1,0 +1,102 @@
+- name: Wdrożenie wypożyczalni wideo
+  hosts: app
+  become: true
+  vars:
+    app_dir: /opt/wypozyczalnia
+    site_address: "{{ inventory_hostname }}"
+    app_archive: "{{ playbook_dir }}/.build/app.tar.gz"
+    compose: docker compose -f docker-compose.yml -f docker-compose.prod.yml
+
+  tasks:
+    # ---------- Docker ----------
+    - name: Pakiety bazowe
+      ansible.builtin.apt:
+        name: [ca-certificates, curl]
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Katalog na klucze repozytoriów
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Klucz repozytorium Dockera
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Repozytorium Dockera
+      ansible.builtin.apt_repository:
+        repo: >-
+          deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc]
+          https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable
+        filename: docker
+
+    - name: Docker Engine i Docker Compose
+      ansible.builtin.apt:
+        name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+
+    - name: Usługa Docker włączona
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Użytkownik administracyjny w grupie docker
+      ansible.builtin.user:
+        name: "{{ ansible_user | default('azureuser') }}"
+        groups: docker
+        append: true
+
+    # ---------- aplikacja ----------
+    - name: Katalog aplikacji
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Kod aplikacji (archiwum ostatniego commitu)
+      ansible.builtin.unarchive:
+        src: "{{ app_archive }}"
+        dest: "{{ app_dir }}"
+
+    - name: Sekrety i adres publiczny (.env) – tylko przy pierwszym wdrożeniu
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{ app_dir }}/.env"
+        mode: "0600"
+        force: false
+
+    - name: Budowa obrazów i uruchomienie kontenerów
+      ansible.builtin.command:
+        cmd: "{{ compose }} up -d --build --remove-orphans"
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Usunięcie nieużywanych obrazów
+      ansible.builtin.command: docker image prune -f
+      changed_when: false
+
+    # ---------- weryfikacja ----------
+    - name: Aplikacja odpowiada przez HTTPS
+      ansible.builtin.uri:
+        url: "https://{{ site_address }}/"
+      register: site
+      retries: 30
+      delay: 5
+      until: site.status == 200
+      delegate_to: localhost
+      become: false
+
+    - name: Stan kontenerów
+      ansible.builtin.command:
+        cmd: "{{ compose }} ps --format {% raw %}'{{.Service}}: {{.Status}}'{% endraw %}"
+        chdir: "{{ app_dir }}"
+      register: ps
+      changed_when: false
+
+    - name: Podsumowanie
+      ansible.builtin.debug:
+        msg: "{{ ['https://' ~ site_address] + ps.stdout_lines }}"
