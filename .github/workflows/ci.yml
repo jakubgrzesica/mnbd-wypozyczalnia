@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on:
   push:
@@ -110,3 +110,28 @@ jobs:
       - name: Stop stack
         if: always()
         run: docker compose down -v
+
+  deploy:
+    name: Wdrożenie na Azure (CD)
+    needs: [smoke, terraform]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://mnbd-wypozyczalnia.denmarkeast.cloudapp.azure.com
+    steps:
+      - uses: actions/checkout@v5
+      - name: Klucz wdrożeniowy
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+      - name: Ansible – wdrożenie ostatniego commitu
+        run: bash infra/ansible/deploy.sh
+        env:
+          SSH_KEY: /home/runner/.ssh/deploy_key
