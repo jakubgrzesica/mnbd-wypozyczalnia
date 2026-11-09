@@ -17,3 +17,6 @@ backend.hcl
 kontekst.md
 .vscode/
 .idea/
+
+# Ansible
+infra/ansible/.build/

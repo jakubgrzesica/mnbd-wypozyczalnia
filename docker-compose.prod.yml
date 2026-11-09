@@ -1,0 +1,44 @@
+# Production overrides, used together with docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Secrets and the public address come from the .env file next to this file (created by Ansible).
+
+services:
+  mongo:
+    ports: !reset []
+    restart: unless-stopped
+
+  auth-service:
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      INTERNAL_KEY: ${INTERNAL_KEY:?INTERNAL_KEY is required}
+    restart: unless-stopped
+
+  api-service:
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      INTERNAL_KEY: ${INTERNAL_KEY:?INTERNAL_KEY is required}
+    restart: unless-stopped
+
+  frontend:
+    ports: !reset []
+    restart: unless-stopped
+
+  # the only container reachable from the internet: terminates HTTPS (Let's Encrypt) and proxies to nginx
+  caddy:
+    image: caddy:2.10-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?SITE_ADDRESS is required}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
