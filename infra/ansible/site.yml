@@ -121,6 +121,19 @@
       delegate_to: localhost
       become: false
 
+    # "/" is served by nginx alone; these two must pass through nginx to the services (401 = service answered, 502 = not)
+    - name: Usługi odpowiadają przez HTTPS (api-service, auth-service)
+      ansible.builtin.uri:
+        url: "https://{{ site_address }}{{ item }}"
+        status_code: 401
+      loop: [/api/movies, /auth/me]
+      register: services
+      retries: 12
+      delay: 5
+      until: services.status == 401
+      delegate_to: localhost
+      become: false
+
     - name: Stan kontenerów
       ansible.builtin.command:
         cmd: "{{ compose }} ps --format {% raw %}'{{.Service}}: {{.Status}}'{% endraw %}"
