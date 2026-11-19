@@ -20,3 +20,12 @@ kontekst.md
 
 # Ansible
 infra/ansible/.build/
+
+# Playwright
+e2e/test-results/
+e2e/playwright-report/
+
+# OS and logs
+.DS_Store
+Thumbs.db
+npm-debug.log*

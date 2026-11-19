@@ -82,7 +82,7 @@ jobs:
       - run: terraform validate
 
   smoke:
-    name: Smoke test docker compose
+    name: Smoke test i testy e2e (Playwright)
     needs: [unit-tests, integration-tests, frontend-build]
     runs-on: ubuntu-latest
     steps:
@@ -104,6 +104,28 @@ jobs:
           count=$(curl -fsS http://localhost:8080/api/movies -H "authorization: Bearer $token" | jq length)
           echo "movies: $count"
           test "$count" -ge 10
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Playwright – instalacja
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Testy e2e
+        working-directory: e2e
+        run: npx playwright test
+      - name: Raport Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
       - name: Logs on failure
         if: failure()
         run: docker compose logs
