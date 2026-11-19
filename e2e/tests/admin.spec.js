@@ -95,8 +95,15 @@ test('wypożyczenia: filtr po terminie i sortowanie', async ({ page }) => {
   await expect(page.locator('tbody tr').first()).toBeVisible();
   for (const stamp of await page.locator('tbody tr .stamp').allTextContents()) expect(stamp).toBe('po terminie');
 
+  // the list reloads 250 ms after a filter change – wait for the full list instead of reading the old one
   await page.locator('aside select').selectOption('');
+  await expect.poll(() => page.locator('tbody tr').count()).toBeGreaterThan(1);
+
   await page.getByRole('columnheader', { name: 'Klient' }).click();
-  const names = await page.locator('tbody tr td:first-child').allTextContents();
-  expect(names.length).toBeGreaterThan(1);
+  await expect(page.getByRole('columnheader', { name: /Klient ▲/ })).toBeVisible();
+  const lastNames = async () =>
+    // first line of the cell is "First Last", the phone number is below it
+    (await page.locator('tbody tr td:first-child').evaluateAll((tds) => tds.map((td) => td.innerText.split('\n')[0])))
+      .map((name) => name.trim().split(' ').at(-1));
+  await expect.poll(lastNames).toEqual([...(await lastNames())].sort((a, b) => a.localeCompare(b, 'pl')));
 });
