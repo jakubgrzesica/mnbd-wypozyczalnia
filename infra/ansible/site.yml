@@ -73,12 +73,32 @@
         src: "{{ app_archive }}"
         dest: "{{ app_dir }}"
 
+    - name: Czy aplikacja była już wdrożona
+      ansible.builtin.stat:
+        path: "{{ app_dir }}/.env"
+      register: env_file
+
     - name: Sekrety i adres publiczny (.env) – tylko przy pierwszym wdrożeniu
       ansible.builtin.template:
         src: env.j2
         dest: "{{ app_dir }}/.env"
         mode: "0600"
         force: false
+
+    # if the new version breaks the data, there is a copy from right before it
+    - name: Kopia zapasowa bazy przed wdrożeniem
+      ansible.builtin.command: bash {{ app_dir }}/deploy/backup.sh
+      when: env_file.stat.exists
+      register: pre_deploy_backup
+      changed_when: true
+
+    # VM clock is UTC: 3:15 UTC = 4:15/5:15 in Poland
+    - name: Codzienna kopia zapasowa bazy (cron)
+      ansible.builtin.cron:
+        name: mongo-backup
+        minute: "15"
+        hour: "3"
+        job: "bash {{ app_dir }}/deploy/backup.sh >> /var/log/wypozyczalnia-backup.log 2>&1"
 
     - name: Budowa obrazów i uruchomienie kontenerów
       ansible.builtin.command:
@@ -110,4 +130,4 @@
 
     - name: Podsumowanie
       ansible.builtin.debug:
-        msg: "{{ ['https://' ~ site_address] + ps.stdout_lines }}"
+        msg: "{{ ['https://' ~ site_address] + ps.stdout_lines + (pre_deploy_backup.stdout_lines | default([])) }}"
