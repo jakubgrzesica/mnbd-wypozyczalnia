@@ -3,13 +3,18 @@ import jwt from 'jsonwebtoken';
 import { ObjectId } from 'mongodb';
 import { UpstreamError } from './apiClient.js';
 import { hashPassword, signToken, validateCredentials, verifyPassword } from './passwords.js';
+import { createLoginLimiter } from './rateLimit.js';
 
 const CI = { locale: 'pl', strength: 2 };
 
-export function createApp({ db, config, apiClient }) {
+export function createApp({ db, config, apiClient, limiter = createLoginLimiter() }) {
   const users = db.collection('users');
   const app = express();
   app.disable('x-powered-by');
+  // requests come through Caddy and nginx on the private Docker network;
+  // trust them so req.ip is the real client address from X-Forwarded-For
+  app.set('trust proxy', 'loopback, uniquelocal');
+  setInterval(() => limiter.prune(), 10 * 60 * 1000).unref();
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/health', (req, res) => res.json({ status: 'ok', service: 'auth-service' }));
@@ -54,11 +59,19 @@ export function createApp({ db, config, apiClient }) {
     if (typeof login !== 'string' || typeof password !== 'string') {
       return res.status(400).json({ error: 'Podaj login i hasło' });
     }
+    const key = `${req.ip}|${login.toLowerCase()}`;
+    const wait = limiter.retryAfter(key);
+    if (wait) {
+      res.set('Retry-After', String(wait));
+      return res.status(429).json({ error: `Zbyt wiele nieudanych prób logowania – spróbuj za ${Math.ceil(wait / 60)} min` });
+    }
     const user = await users.findOne({ login }, { collation: CI });
     // same message for unknown login and bad password: no user enumeration
     if (!user || !(await verifyPassword(password, user.passwordHash))) {
+      limiter.fail(key);
       return res.status(401).json({ error: 'Nieprawidłowy login lub hasło' });
     }
+    limiter.reset(key);
     res.json({ token: signToken(user, tokenOpts(config)), user: publicUser(user) });
   });
 
