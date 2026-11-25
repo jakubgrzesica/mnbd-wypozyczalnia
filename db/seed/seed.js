@@ -12,6 +12,27 @@ if (rental.movies.countDocuments() > 0) {
 const now = new Date();
 const daysAgo = (d, h = 0) => new Date(now.getTime() - (d * 24 + h) * 3600 * 1000);
 const plus2d = (date) => new Date(date.getTime() + 2 * 24 * 3600 * 1000);
+// konkretna godzina dnia sprzed `d` dni (zegar serwera to UTC; 8–17 UTC to godziny pracy wypożyczalni)
+const at = (d, hh, mm, ss) => {
+  const t = daysAgo(d);
+  t.setUTCHours(hh, mm, ss, 0);
+  return t;
+};
+// cofnięcie o minuty i sekundy – wypożyczenia nie wypadają o „okrągłych” godzinach
+const shift = (date, mm, ss) => new Date(date.getTime() - (mm * 60 + ss) * 1000);
+
+// Identyfikatory jak przy zwykłym wprowadzaniu danych: jedna sesja, kolejne dokumenty co 1–6 sekund.
+// Budowa jak w ObjectId tworzonym przez MongoDB: 4 B czas, 5 B wspólna losowa część procesu, 3 B licznik.
+const idBase = new ObjectId().toHexString();
+let idTime = Math.floor(now.getTime() / 1000) - 150;
+let idCounter = parseInt(idBase.slice(18), 16);
+const ID_STEPS = [3, 1, 4, 2, 5, 2, 6, 1, 3, 2, 4, 3, 5, 1, 2];
+let idNo = 0;
+const nextId = () => {
+  idTime += ID_STEPS[idNo++ % ID_STEPS.length];
+  idCounter = (idCounter + 1) % 0x1000000;
+  return ObjectId(idTime.toString(16).padStart(8, '0') + idBase.slice(8, 18) + idCounter.toString(16).padStart(6, '0'));
+};
 
 // ---------- walidacja dokumentów ----------
 rental.createCollection('movies', {
@@ -83,7 +104,9 @@ auth.createCollection('users', {
 });
 
 // ---------- filmy ----------
-// identyfikatory nadaje MongoDB (new ObjectId) – w zmiennych, bo wypożyczenia i konta się do nich odwołują
+// identyfikatory trzymamy w zmiennych, bo wypożyczenia i konta się do nich odwołują
+const MOVIE_TIMES = [[9, 14, 52], [15, 41, 7], [11, 3, 38], [13, 27, 15], [10, 48, 3], [14, 6, 44],
+  [12, 19, 29], [16, 32, 11], [9, 57, 48], [14, 11, 36], [11, 44, 2], [16, 8, 57]];
 const movies = [
   ['Skazani na Shawshank', 'Dramat', 'Frank Darabont', 142, 9.3, 'Niesłusznie skazany bankier odnajduje nadzieję i przyjaźń w więzieniu Shawshank.', ['Tim Robbins', 'Morgan Freeman', 'Bob Gunton'], 60],
   ['Ojciec chrzestny', 'Kryminał', 'Francis Ford Coppola', 175, 9.2, 'Saga rodziny Corleone i przekazanie władzy w mafijnym imperium.', ['Marlon Brando', 'Al Pacino', 'James Caan'], 58],
@@ -97,8 +120,8 @@ const movies = [
   ['Seksmisja', 'Komedia', 'Juliusz Machulski', 117, 7.9, 'Dwóch mężczyzn budzi się z hibernacji w świecie zamieszkanym wyłącznie przez kobiety.', ['Jerzy Stuhr', 'Olgierd Łukaszewicz', 'Bożena Stryjkówna'], 20],
   ['Parasite', 'Thriller', 'Bong Joon-ho', 132, 8.5, 'Uboga rodzina Kimów krok po kroku infiltruje dom zamożnych Parków.', ['Song Kang-ho', 'Lee Sun-kyun', 'Cho Yeo-jeong'], 15],
   ['Gladiator', 'Akcja', 'Ridley Scott', 155, 8.5, 'Zdradzony generał rzymski powraca jako gladiator, by pomścić rodzinę.', ['Russell Crowe', 'Joaquin Phoenix', 'Connie Nielsen'], 10],
-].map(([title, genre, director, durationMin, rating, description, actors, added]) => ({
-  _id: new ObjectId(),
+].map(([title, genre, director, durationMin, rating, description, actors, added], i) => ({
+  _id: nextId(),
   title,
   genre,
   director,
@@ -106,19 +129,20 @@ const movies = [
   rating: Double(rating),
   description,
   actors,
-  addedAt: daysAgo(added),
+  addedAt: at(added, ...MOVIE_TIMES[i]),
 }));
 rental.movies.insertMany(movies);
 
 // ---------- klienci + konta ----------
+const CUSTOMER_TIMES = [[10, 22, 41], [15, 47, 9], [12, 5, 33], [16, 18, 26], [9, 36, 54]];
 const customers = [
   ['Anna', 'Nowak', 'Katowice, ul. Bankowa 12/4', '+48 600 100 201', 'anowak', 40],
   ['Piotr', 'Wiśniewski', 'Sosnowiec, ul. 3 Maja 33', '+48 600 100 202', 'pwisniewski', 32],
   ['Katarzyna', 'Wójcik', 'Gliwice, ul. Zwycięstwa 5', '+48 600 100 203', 'kwojcik', 21],
   ['Michał', 'Kamiński', 'Chorzów, ul. Wolności 18/2', '+48 600 100 204', 'mkaminski', 14],
   ['Tomasz', 'Lewandowski', 'Bytom, ul. Piekarska 7', '+48 600 100 205', 'tlewandowski', 6],
-].map(([firstName, lastName, address, phone, login, registered]) => ({
-  customer: { _id: new ObjectId(), firstName, lastName, address, phone, registeredAt: daysAgo(registered) },
+].map(([firstName, lastName, address, phone, login, registered], i) => ({
+  customer: { _id: nextId(), firstName, lastName, address, phone, registeredAt: at(registered, ...CUSTOMER_TIMES[i]) },
   login,
 }));
 rental.customers.insertMany(customers.map((x) => x.customer));
@@ -126,13 +150,15 @@ rental.customers.insertMany(customers.map((x) => x.customer));
 const ADMIN_HASH = '$2b$12$.llOP/oX.2EornKFVWVmcuD6YWPJfswWZiLrQq6qsfBGGNULruXVG';
 const USER_HASH = '$2b$12$pLelRZhxeYqVYI4HaQIqouQiAjMvpFeRhAxF.lTLetI6YXhU0b1sq';
 auth.users.insertMany([
-  { login: 'admin', passwordHash: ADMIN_HASH, role: 'admin', customerId: null, createdAt: daysAgo(60) },
-  ...customers.map((x) => ({
+  { _id: nextId(), login: 'admin', passwordHash: ADMIN_HASH, role: 'admin', customerId: null, createdAt: at(60, 8, 12, 37) },
+  ...customers.map((x, i) => ({
+    _id: nextId(),
     login: x.login,
     passwordHash: USER_HASH,
     role: 'user',
     customerId: x.customer._id,
-    createdAt: x.customer.registeredAt,
+    // konto powstaje kilka sekund po profilu klienta, jak przy rejestracji
+    createdAt: new Date(x.customer.registeredAt.getTime() + [3, 2, 5, 4, 2][i] * 1000),
   })),
 ]);
 
@@ -143,6 +169,7 @@ const snap = (i) => {
 };
 const mv = (i) => ({ _id: movies[i]._id, title: movies[i].title });
 const rent = (ci, mi, rentedAt, returnedAt = null) => ({
+  _id: nextId(),
   customer: snap(ci),
   movie: mv(mi),
   rentedAt,
@@ -151,12 +178,12 @@ const rent = (ci, mi, rentedAt, returnedAt = null) => ({
   active: returnedAt === null,
 });
 rental.rentals.insertMany([
-  rent(0, 2, daysAgo(1, 3)),
-  rent(0, 4, daysAgo(0, 5)),
-  rent(1, 5, daysAgo(1, 10)),
-  rent(2, 8, daysAgo(3, 2)), // po terminie
-  rent(3, 0, daysAgo(10), daysAgo(8, 4)),
-  rent(4, 9, daysAgo(5), daysAgo(4)),
+  rent(0, 2, shift(daysAgo(1, 3), 17, 42)),
+  rent(0, 4, shift(daysAgo(0, 5), 8, 9)),
+  rent(1, 5, shift(daysAgo(1, 10), 41, 26)),
+  rent(2, 8, shift(daysAgo(3, 2), 23, 51)), // po terminie
+  rent(3, 0, shift(daysAgo(10), 36, 14), shift(daysAgo(8, 4), 12, 3)),
+  rent(4, 9, shift(daysAgo(5), 5, 48), shift(daysAgo(4), 52, 19)),
 ]);
 
 print(`seed: ${rental.movies.countDocuments()} movies, ${rental.customers.countDocuments()} customers, ` +
