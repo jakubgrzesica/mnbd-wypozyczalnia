@@ -1,0 +1,33 @@
+$ docker compose ps
+SERVICE        IMAGE                                                                     STATUS                   PORTS
+api-service    wypozyczalnia-api-service                                                 Up 7 minutes (healthy)   4000/tcp
+auth-service   wypozyczalnia-auth-service                                                Up 7 minutes (healthy)   4001/tcp
+caddy          caddy:2.10-alpine                                                         Up 2 weeks               0.0.0.0:80->80/tcp, [::]:80->80/tcp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp, 443/udp, 2019/tcp
+frontend       sha256:a51b5fd562a0cf73a403d80751f5f860eda9d4b4ed6f37bd156827f99b079d96   Up 5 days                80/tcp
+mongo          mongo:7.0                                                                 Up 7 minutes (healthy)   27017/tcp
+
+$ mongosh (bez hasła)
+MongoServerError: Command listDatabases requires authentication
+
+# użytkownicy bazy i ich uprawnienia
+api_svc: readWrite@rental
+auth_svc: readWrite@auth
+root: root@admin
+
+$ sudo crontab -l
+15 3 * * * bash /opt/wypozyczalnia/deploy/backup.sh >> /var/log/wypozyczalnia-backup.log 2>&1
+
+$ ls -l /var/backups/wypozyczalnia
+-rw------- 1 root root 4153 Nov 23 03:15 mongo-20261123-031501.archive.gz
+-rw------- 1 root root 4167 Nov 24 03:15 mongo-20261124-031501.archive.gz
+-rw------- 1 root root 4163 Nov 25 03:15 mongo-20261125-031501.archive.gz
+-rw------- 1 root root 5199 Nov 25 10:14 mongo-20261125-101448.archive.gz
+
+$ sudo bash deploy/restore.sh --test /var/backups/wypozyczalnia/mongo-20261125-101448.archive.gz
+--- kopia (/var/backups/wypozyczalnia/mongo-20261125-101448.archive.gz):
+rental: customers=5, movies=12, rentals=6
+auth: users=6
+--- baza produkcyjna:
+rental: customers=5, movies=12, rentals=6
+auth: users=6
+Test odtworzenia OK – tymczasowe bazy usunięte.

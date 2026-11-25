@@ -1,0 +1,64 @@
+$ gh run view 45594123194
+
+✓ main CI/CD · 45594123194
+Triggered via push about 5 minutes ago
+
+JOBS
+✓ Walidacja Terraform in 11s (ID 139135596993)
+✓ Testy integracyjne (MongoDB) in 24s (ID 139135597038)
+✓ Testy jednostkowe (api-service) in 8s (ID 139135597050)
+✓ Build frontendu in 13s (ID 139135597164)
+✓ Testy jednostkowe (auth-service) in 8s (ID 139135597233)
+✓ Smoke test i testy e2e (Playwright) in 3m13s (ID 139135824575)
+✓ Wdrożenie na Azure (CD) in 1m6s (ID 139137657828)
+
+# testy e2e (zadanie: Smoke test i testy e2e)
+✓  1 [chromium] › katalog: lista, wyszukiwanie i oznaczenie filmów wypożyczonych (1.7s)
+✓  2 [chromium] › film: dodanie, duplikat tytułu, edycja, usunięcie (2.5s)
+✓  3 [chromium] › wypożyczenie klientowi, blokada usunięcia, zwrot (3.2s)
+✓  4 [chromium] › wypożyczenia: filtr po terminie i sortowanie (2.5s)
+✓  5 [chromium] › rejestracja klienta, wypożyczenie, moje wypożyczenia, brak zwrotu i panelu admina (3.0s)
+✓  6 [chromium] › błędne logowanie pokazuje komunikat (1.2s)
+6 passed (15.4s)
+
+# testy integracyjne
+✔ wypożyczenie po imieniu, nazwisku i tytule; termin zwrotu +48 h 
+✔ film wypożyczony nie może być wypożyczony ponownie 
+✔ limit 3 filmów na klienta 
+✔ równoczesne wypożyczenia nie przekraczają limitu 
+✔ klient widzi tylko własne wypożyczenia 
+✔ zwrot: tylko administrator, jednokrotnie 
+✔ nie można usunąć wypożyczonego filmu ani klienta z aktywnymi wypożyczeniami 
+✔ wyszukiwanie wypożyczeń po kliencie i tytule 
+✔ wypożyczenia 
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+
+# wdrożenie (Ansible)
+Wdrażany commit: 708752d README: dokumentacja techniczna (szybki start, zmienne środowiskowe, API, testy, wdrożenie, znane ograniczenia)
+TASK [Gathering Facts]
+TASK [Pakiety bazowe]
+TASK [Katalog na klucze repozytoriów]
+TASK [Klucz repozytorium Dockera]
+TASK [Repozytorium Dockera]
+TASK [Docker Engine i Docker Compose]
+TASK [Usługa Docker włączona]
+TASK [Użytkownik administracyjny w grupie docker]
+TASK [Dodatkowe klucze SSH (ssh_keys/*.pub)]
+TASK [Katalog aplikacji]
+TASK [Kod aplikacji (archiwum ostatniego commitu)]
+TASK [Czy aplikacja była już wdrożona]
+TASK [Sekrety i adres publiczny (.env) – tylko przy pierwszym wdrożeniu]
+TASK [Hasła MongoDB i klucz replica set w .env – dopisywane raz, nigdy nie zmieniane]
+TASK [Użytkownicy MongoDB w działającej bazie (migracja przed włączeniem uwierzytelniania)]
+TASK [Kopia zapasowa bazy przed wdrożeniem]
+TASK [Codzienna kopia zapasowa bazy (cron)]
+TASK [Budowa obrazów i uruchomienie kontenerów]
+TASK [Usunięcie nieużywanych obrazów]
+TASK [Aplikacja odpowiada przez HTTPS]
+TASK [Usługi odpowiadają przez HTTPS (api-service, auth-service)]
+TASK [Stan kontenerów]
+TASK [Podsumowanie]
+kopia OK: /var/backups/wypozyczalnia/mongo-20261125-102529.archive.gz
+ok=23   changed=3    unreachable=0    failed=0

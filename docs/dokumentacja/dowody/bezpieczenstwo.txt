@@ -1,0 +1,35 @@
+$ openssl s_client -connect mnbd-wypozyczalnia.denmarkeast.cloudapp.azure.com:443 | openssl x509 -noout -issuer -subject -dates
+issuer=C=US, O=Let's Encrypt, CN=YE2
+subject=CN=mnbd-wypozyczalnia.denmarkeast.cloudapp.azure.com
+notBefore=Nov  9 22:36:52 2026 GMT
+notAfter=Feb  7 22:36:51 2027 GMT
+
+$ curl -I http://mnbd-wypozyczalnia.denmarkeast.cloudapp.azure.com/
+HTTP/1.1 308 Permanent Redirect
+Location: https://mnbd-wypozyczalnia.denmarkeast.cloudapp.azure.com/
+
+$ curl -I https://mnbd-wypozyczalnia.denmarkeast.cloudapp.azure.com/
+HTTP/1.1 200 OK
+Referrer-Policy: same-origin
+Strict-Transport-Security: max-age=31536000
+Via: 1.1 Caddy
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+
+# porty wewnętrzne z internetu
+port 22: otwarty
+port 80: otwarty
+port 443: otwarty
+port 4000: zamknięty
+port 4001: zamknięty
+port 8080: zamknięty
+port 27017: zamknięty
+
+# /internal/* z internetu
+POST /internal/customers -> 405
+
+# API bez tokenu
+GET /api/movies -> 401
+
+# limit prób logowania (login testowy, 6 złych haseł)
+401 401 401 401 401 429 
