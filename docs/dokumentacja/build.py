@@ -191,7 +191,7 @@ usunięcie:     przeglądarka ─▶ api-service ─DELETE /internal/users/by-cu
 
 {chapter('bdb', 'testy jednostkowe i e2e w potoku CI/CD')}
 <ul>
-  <li><b>Jednostkowe</b> (node:test, 17): reguły wypożyczeń (termin, limit, przeterminowanie), walidacja danych, bcrypt i sól,
+  <li><b>Jednostkowe</b> (node:test, 20): reguły wypożyczeń (termin, limit, przeterminowanie), walidacja danych, bcrypt i sól,
     JWT, limit prób logowania.</li>
   <li><b>Integracyjne</b> (8): API na prawdziwym MongoDB w trybie replica set – wypożyczenie, limit 3, równoczesne wypożyczenia,
     zwroty i uprawnienia, blokady usuwania, wyszukiwanie.</li>
