@@ -22,6 +22,7 @@ export function escapeRegex(text) {
 
 // partial = true przy edycji: sprawdzamy i zwracamy tylko przesłane pola
 export function validateMovie(body, { partial = false } = {}) {
+  body ??= {}; // zapytanie bez treści: Express 5 zostawia req.body jako undefined
   const errors = {};
   const out = {};
   const has = (k) => body[k] !== undefined;
@@ -51,7 +52,9 @@ export function validateMovie(body, { partial = false } = {}) {
 
   if (has('actors')) {
     const list = Array.isArray(body.actors) ? body.actors : String(body.actors).split(',');
-    out.actors = list.map(str).filter(Boolean);
+    // tylko napisy – inaczej dokument odrzuciłby dopiero walidator w bazie, a użytkownik dostałby błąd 500
+    if (list.some((a) => typeof a !== 'string')) errors.actors = 'Aktorzy muszą być tekstem';
+    else out.actors = list.map(str).filter(Boolean);
   } else if (!partial) out.actors = [];
 
   if (!partial && !has('description')) out.description = '';
@@ -63,6 +66,7 @@ export function validateMovie(body, { partial = false } = {}) {
 const PHONE_RE = /^\+?[0-9 ()-]{7,20}$/;
 
 export function validateCustomer(body, { partial = false } = {}) {
+  body ??= {};
   const errors = {};
   const out = {};
   const has = (k) => body[k] !== undefined;

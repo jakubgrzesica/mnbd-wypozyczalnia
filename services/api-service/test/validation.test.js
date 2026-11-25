@@ -49,3 +49,14 @@ test('parseId odrzuca niepoprawne identyfikatory', () => {
 test('escapeRegex neutralizuje znaki specjalne wyszukiwania', () => {
   assert.equal(escapeRegex('a.b*(c)'), 'a\\.b\\*\\(c\\)');
 });
+
+test('brak treści zapytania daje błąd walidacji, a nie wyjątek', () => {
+  assert.throws(() => validateMovie(undefined), ValidationError);
+  assert.throws(() => validateCustomer(undefined), ValidationError);
+  assert.deepEqual(validateMovie(undefined, { partial: true }), {});
+});
+
+test('aktorzy muszą być tekstem', () => {
+  assert.throws(() => validateMovie({ ...movie, actors: ['Keanu Reeves', 5] }), (e) => 'actors' in e.errors);
+  assert.deepEqual(validateMovie({ ...movie, actors: [' Keanu Reeves ', ''] }).actors, ['Keanu Reeves']);
+});
