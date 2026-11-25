@@ -33,3 +33,8 @@ test('walidacja loginu i siły hasła', () => {
   assert.ok(validateCredentials({ login: 'jan', password: 'krotkie' }).password);
   assert.ok(validateCredentials({ login: 'jan', password: 'bezcyfrhaslo' }).password);
 });
+
+test('limit hasła liczony w bajtach (bcrypt używa 72 bajtów)', () => {
+  assert.deepEqual(validateCredentials({ login: 'jan', password: 'a1'.repeat(36) }), {});
+  assert.ok(validateCredentials({ login: 'jan', password: 'ą1'.repeat(36) }).password, '72 znaki, ale 108 bajtów');
+});

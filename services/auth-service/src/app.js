@@ -95,6 +95,9 @@ export function createApp({ db, config, apiClient, limiter = createLoginLimiter(
 
   app.use((req, res) => res.status(404).json({ error: 'Nie znaleziono' }));
   app.use((err, req, res, _next) => {
+    // błędy odczytu treści z express.json – to błąd klienta, nie serwera
+    if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Niepoprawny format danych (JSON)' });
+    if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'Za duże żądanie' });
     console.error(err);
     res.status(err instanceof UpstreamError ? 502 : 500).json({ error: 'Błąd serwera' });
   });

@@ -25,8 +25,9 @@ export function validateCredentials({ login, password } = {}) {
   if (typeof login !== 'string' || !LOGIN_RE.test(login)) {
     errors.login = 'Login: 3–30 znaków (litery, cyfry, . _ -)';
   }
-  if (typeof password !== 'string' || password.length < 8 || password.length > 72) {
-    errors.password = 'Hasło: 8–72 znaki';
+  // bcrypt bierze pod uwagę tylko pierwsze 72 bajty – polska litera to 2 bajty, więc liczymy bajty, nie znaki
+  if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+    errors.password = 'Hasło: od 8 znaków, najwyżej 72 bajty (polska litera liczy się podwójnie)';
   } else if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
     errors.password = 'Hasło musi zawierać literę i cyfrę';
   }
