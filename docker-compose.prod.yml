@@ -2,19 +2,33 @@
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 # Secrets and the public address come from the .env file next to this file (created by Ansible).
 
+# on the server every password must come from .env – never fall back to the development defaults
+x-mongo-env: &mongo-env
+  MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD is required}
+  MONGO_AUTH_PASSWORD: ${MONGO_AUTH_PASSWORD:?MONGO_AUTH_PASSWORD is required}
+  MONGO_API_PASSWORD: ${MONGO_API_PASSWORD:?MONGO_API_PASSWORD is required}
+
 services:
   mongo:
+    environment:
+      <<: *mongo-env
+      MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY:?MONGO_REPLICA_KEY is required}
     ports: !reset []
     restart: unless-stopped
 
+  mongo-seed:
+    environment: *mongo-env
+
   auth-service:
     environment:
+      MONGO_URL: mongodb://auth_svc:${MONGO_AUTH_PASSWORD:?}@mongo:27017/?replicaSet=rs0&authSource=admin
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       INTERNAL_KEY: ${INTERNAL_KEY:?INTERNAL_KEY is required}
     restart: unless-stopped
 
   api-service:
     environment:
+      MONGO_URL: mongodb://api_svc:${MONGO_API_PASSWORD:?}@mongo:27017/?replicaSet=rs0&authSource=admin
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       INTERNAL_KEY: ${INTERNAL_KEY:?INTERNAL_KEY is required}
     restart: unless-stopped

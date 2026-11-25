@@ -85,6 +85,34 @@
         mode: "0600"
         force: false
 
+    - name: Hasła MongoDB i klucz replica set w .env – dopisywane raz, nigdy nie zmieniane
+      ansible.builtin.shell: |
+        if grep -q '^{{ item }}=' .env; then echo istnieje; else echo "{{ item }}=$(openssl rand -hex 32)" >> .env; echo dodano; fi
+      args:
+        chdir: "{{ app_dir }}"
+      loop: [MONGO_ROOT_PASSWORD, MONGO_AUTH_PASSWORD, MONGO_API_PASSWORD, MONGO_REPLICA_KEY]
+      register: mongo_secrets
+      changed_when: "'dodano' in mongo_secrets.stdout"
+
+    # a database created before access control has no users: create them while it still accepts
+    # unauthenticated connections, otherwise restarting with --keyFile would lock the services out
+    - name: Użytkownicy MongoDB w działającej bazie (migracja przed włączeniem uwierzytelniania)
+      ansible.builtin.shell: |
+        set -eu
+        C="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+        if [ -z "$($C ps -q --status running mongo)" ]; then echo "mongo nie działa – pomijam"; exit 0; fi
+        set -a; . ./.env; set +a
+        export MONGO_ROOT_USER=root
+        $C cp db/mongo-setup.js mongo:/tmp/mongo-setup.js
+        $C exec -T -e MONGO_ROOT_USER -e MONGO_ROOT_PASSWORD -e MONGO_AUTH_PASSWORD -e MONGO_API_PASSWORD \
+          mongo mongosh --quiet --norc /tmp/mongo-setup.js
+      args:
+        chdir: "{{ app_dir }}"
+        executable: /bin/bash
+      when: env_file.stat.exists
+      register: mongo_users
+      changed_when: "'utworzono' in mongo_users.stdout"
+
     # if the new version breaks the data, there is a copy from right before it
     - name: Kopia zapasowa bazy przed wdrożeniem
       ansible.builtin.command: bash {{ app_dir }}/deploy/backup.sh

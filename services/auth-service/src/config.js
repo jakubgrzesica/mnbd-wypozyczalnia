@@ -1,6 +1,6 @@
 export const config = {
   port: Number(process.env.PORT ?? 4001),
-  mongoUrl: process.env.MONGO_URL ?? 'mongodb://localhost:27018/?directConnection=true',
+  mongoUrl: process.env.MONGO_URL ?? 'mongodb://auth_svc:dev-auth-pass@localhost:27018/?directConnection=true&authSource=admin',
   dbName: process.env.MONGO_DB ?? 'auth',
   jwtSecret: process.env.JWT_SECRET ?? 'dev-only-secret',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '2h',

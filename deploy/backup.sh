@@ -12,9 +12,16 @@ install -d -m 700 "$BACKUP_DIR"
 trap 'rm -f "$file.tmp"' EXIT
 
 cd "$APP_DIR"
+# root credentials: from .env on the server, development defaults locally; passed to the container
+# by variable name only (docker exec -e NAME), so the password never shows up in the process list
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
+export MONGO_ROOT_USER="${MONGO_ROOT_USER:-root}" MONGO_ROOT_PASSWORD="${MONGO_ROOT_PASSWORD:-dev-root-pass}"
+
 # --oplog: consistent point-in-time copy of the replica set even while the app keeps writing
-${COMPOSE:-docker compose -f docker-compose.yml -f docker-compose.prod.yml} exec -T mongo \
-  mongodump --archive --gzip --oplog --quiet > "$file.tmp"
+${COMPOSE:-docker compose -f docker-compose.yml -f docker-compose.prod.yml} exec -T \
+  -e MONGO_ROOT_USER -e MONGO_ROOT_PASSWORD mongo sh -c \
+  'mongodump -u "$MONGO_ROOT_USER" -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin --archive --gzip --oplog --quiet' \
+  > "$file.tmp"
 mv "$file.tmp" "$file"
 chmod 600 "$file"
 
