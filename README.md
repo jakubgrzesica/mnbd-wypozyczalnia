@@ -50,7 +50,7 @@ Konta tworzone przez `db/seed/seed.js`:
 | `admin`                                                         | `Admin123!` | admin |
 | `anowak`, `pwisniewski`, `kwojcik`, `mkaminski`, `tlewandowski` | `Haslo123!` | user  |
 
-Praca nad kodem bez budowania obrazów:
+Praca nad kodem bez budowania obrazów (baza w Dockerze, każda usługa w osobnym terminalu, z katalogu głównego):
 
 ```bash
 docker compose up -d mongo mongo-seed
