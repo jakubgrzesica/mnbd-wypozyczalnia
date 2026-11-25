@@ -43,7 +43,7 @@ test('walidacja klienta – telefon', () => {
 
 test('parseId odrzuca niepoprawne identyfikatory', () => {
   assert.throws(() => parseId('123'), ValidationError);
-  assert.equal(String(parseId('650000000000000000000001')), '650000000000000000000001');
+  assert.equal(String(parseId('6b06cb0ce4d5746fedb44572')), '6b06cb0ce4d5746fedb44572');
 });
 
 test('escapeRegex neutralizuje znaki specjalne wyszukiwania', () => {

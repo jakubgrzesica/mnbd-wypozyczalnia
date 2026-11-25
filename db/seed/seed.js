@@ -83,7 +83,7 @@ auth.createCollection('users', {
 });
 
 // ---------- filmy ----------
-const m = (n) => ObjectId('651000000000000000000' + String(n).padStart(3, '0'));
+// identyfikatory nadaje MongoDB (new ObjectId) – w zmiennych, bo wypożyczenia i konta się do nich odwołują
 const movies = [
   ['Skazani na Shawshank', 'Dramat', 'Frank Darabont', 142, 9.3, 'Niesłusznie skazany bankier odnajduje nadzieję i przyjaźń w więzieniu Shawshank.', ['Tim Robbins', 'Morgan Freeman', 'Bob Gunton'], 60],
   ['Ojciec chrzestny', 'Kryminał', 'Francis Ford Coppola', 175, 9.2, 'Saga rodziny Corleone i przekazanie władzy w mafijnym imperium.', ['Marlon Brando', 'Al Pacino', 'James Caan'], 58],
@@ -97,8 +97,8 @@ const movies = [
   ['Seksmisja', 'Komedia', 'Juliusz Machulski', 117, 7.9, 'Dwóch mężczyzn budzi się z hibernacji w świecie zamieszkanym wyłącznie przez kobiety.', ['Jerzy Stuhr', 'Olgierd Łukaszewicz', 'Bożena Stryjkówna'], 20],
   ['Parasite', 'Thriller', 'Bong Joon-ho', 132, 8.5, 'Uboga rodzina Kimów krok po kroku infiltruje dom zamożnych Parków.', ['Song Kang-ho', 'Lee Sun-kyun', 'Cho Yeo-jeong'], 15],
   ['Gladiator', 'Akcja', 'Ridley Scott', 155, 8.5, 'Zdradzony generał rzymski powraca jako gladiator, by pomścić rodzinę.', ['Russell Crowe', 'Joaquin Phoenix', 'Connie Nielsen'], 10],
-].map(([title, genre, director, durationMin, rating, description, actors, added], i) => ({
-  _id: m(i + 1),
+].map(([title, genre, director, durationMin, rating, description, actors, added]) => ({
+  _id: new ObjectId(),
   title,
   genre,
   director,
@@ -111,15 +111,14 @@ const movies = [
 rental.movies.insertMany(movies);
 
 // ---------- klienci + konta ----------
-const c = (n) => ObjectId('650000000000000000000' + String(n).padStart(3, '0'));
 const customers = [
   ['Anna', 'Nowak', 'Katowice, ul. Bankowa 12/4', '+48 600 100 201', 'anowak', 40],
   ['Piotr', 'Wiśniewski', 'Sosnowiec, ul. 3 Maja 33', '+48 600 100 202', 'pwisniewski', 32],
   ['Katarzyna', 'Wójcik', 'Gliwice, ul. Zwycięstwa 5', '+48 600 100 203', 'kwojcik', 21],
   ['Michał', 'Kamiński', 'Chorzów, ul. Wolności 18/2', '+48 600 100 204', 'mkaminski', 14],
   ['Tomasz', 'Lewandowski', 'Bytom, ul. Piekarska 7', '+48 600 100 205', 'tlewandowski', 6],
-].map(([firstName, lastName, address, phone, login, registered], i) => ({
-  customer: { _id: c(i + 1), firstName, lastName, address, phone, registeredAt: daysAgo(registered) },
+].map(([firstName, lastName, address, phone, login, registered]) => ({
+  customer: { _id: new ObjectId(), firstName, lastName, address, phone, registeredAt: daysAgo(registered) },
   login,
 }));
 rental.customers.insertMany(customers.map((x) => x.customer));
@@ -127,9 +126,8 @@ rental.customers.insertMany(customers.map((x) => x.customer));
 const ADMIN_HASH = '$2b$12$.llOP/oX.2EornKFVWVmcuD6YWPJfswWZiLrQq6qsfBGGNULruXVG';
 const USER_HASH = '$2b$12$pLelRZhxeYqVYI4HaQIqouQiAjMvpFeRhAxF.lTLetI6YXhU0b1sq';
 auth.users.insertMany([
-  { _id: ObjectId('652000000000000000000000'), login: 'admin', passwordHash: ADMIN_HASH, role: 'admin', customerId: null, createdAt: daysAgo(60) },
-  ...customers.map((x, i) => ({
-    _id: ObjectId('652000000000000000000' + String(i + 1).padStart(3, '0')),
+  { login: 'admin', passwordHash: ADMIN_HASH, role: 'admin', customerId: null, createdAt: daysAgo(60) },
+  ...customers.map((x) => ({
     login: x.login,
     passwordHash: USER_HASH,
     role: 'user',
