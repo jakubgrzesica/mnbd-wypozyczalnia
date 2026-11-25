@@ -50,8 +50,8 @@
         groups: docker
         append: true
 
-    # extra SSH keys (CI deploy key, laptop) are managed here, not in Terraform:
-    # changing admin_ssh_key in Terraform would recreate the VM
+    # dodatkowe klucze SSH (klucz CI, laptop) dodajemy tutaj, a nie w Terraformie:
+    # zmiana admin_ssh_key w Terraformie utworzyłaby maszynę od nowa
     - name: Dodatkowe klucze SSH (ssh_keys/*.pub)
       ansible.builtin.lineinfile:
         path: "/home/{{ ansible_user | default('azureuser') }}/.ssh/authorized_keys"
@@ -94,8 +94,8 @@
       register: mongo_secrets
       changed_when: "'dodano' in mongo_secrets.stdout"
 
-    # a database created before access control has no users: create them while it still accepts
-    # unauthenticated connections, otherwise restarting with --keyFile would lock the services out
+    # baza sprzed włączenia haseł nie ma użytkowników: zakładamy ich, póki wpuszcza bez hasła,
+    # inaczej po restarcie z --keyFile usługi nie mogłyby się zalogować
     - name: Użytkownicy MongoDB w działającej bazie (migracja przed włączeniem uwierzytelniania)
       ansible.builtin.shell: |
         set -eu
@@ -113,14 +113,14 @@
       register: mongo_users
       changed_when: "'utworzono' in mongo_users.stdout"
 
-    # if the new version breaks the data, there is a copy from right before it
+    # jeśli nowa wersja coś zepsuje w danych, mamy kopię sprzed wdrożenia
     - name: Kopia zapasowa bazy przed wdrożeniem
       ansible.builtin.command: bash {{ app_dir }}/deploy/backup.sh
       when: env_file.stat.exists
       register: pre_deploy_backup
       changed_when: true
 
-    # VM clock is UTC: 3:15 UTC = 4:15/5:15 in Poland
+    # zegar maszyny jest w UTC: 3:15 UTC = 4:15 zimą / 5:15 latem w Polsce
     - name: Codzienna kopia zapasowa bazy (cron)
       ansible.builtin.cron:
         name: mongo-backup
@@ -149,7 +149,7 @@
       delegate_to: localhost
       become: false
 
-    # "/" is served by nginx alone; these two must pass through nginx to the services (401 = service answered, 502 = not)
+    # "/" obsługuje sam nginx; te dwa adresy muszą dojść do usług (401 = usługa odpowiedziała, 502 = nie)
     - name: Usługi odpowiadają przez HTTPS (api-service, auth-service)
       ansible.builtin.uri:
         url: "https://{{ site_address }}{{ item }}"

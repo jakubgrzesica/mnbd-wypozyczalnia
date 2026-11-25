@@ -47,7 +47,7 @@ test('film: dodanie, duplikat tytułu, edycja, usunięcie', async ({ page }) => 
 });
 
 test('wypożyczenie klientowi, blokada usunięcia, zwrot', async ({ page }) => {
-  // own movie and customer so the test does not depend on seed state
+  // własny film i klient, żeby test nie zależał od danych startowych
   const title = unique('Kaseta');
   await page.getByRole('button', { name: 'Dodaj film' }).click();
   await fillForm(page.locator('.modal'), { title, genre: 'Komedia', director: 'X', durationMin: 90, rating: 6 });
@@ -68,7 +68,7 @@ test('wypożyczenie klientowi, blokada usunięcia, zwrot', async ({ page }) => {
   await expect(flash(page)).toContainText(`Wypożyczono „${title}”`);
   await expect(page.locator('tbody tr', { hasText: title }).locator('.stamp.taken')).toBeVisible();
 
-  // a rented movie and a customer with an active rental cannot be deleted
+  // wypożyczonego filmu i klienta z aktywnym wypożyczeniem nie da się usunąć
   await page.locator('tbody tr', { hasText: title }).click();
   page.once('dialog', (d) => d.accept());
   await page.locator('.modal').getByRole('button', { name: 'Usuń' }).click();
@@ -95,14 +95,14 @@ test('wypożyczenia: filtr po terminie i sortowanie', async ({ page }) => {
   await expect(page.locator('tbody tr').first()).toBeVisible();
   for (const stamp of await page.locator('tbody tr .stamp').allTextContents()) expect(stamp).toBe('po terminie');
 
-  // the list reloads 250 ms after a filter change – wait for the full list instead of reading the old one
+  // lista odświeża się 250 ms po zmianie filtra – czekamy na nową, a nie czytamy starej
   await page.locator('aside select').selectOption('');
   await expect.poll(() => page.locator('tbody tr').count()).toBeGreaterThan(1);
 
   await page.getByRole('columnheader', { name: 'Klient' }).click();
   await expect(page.getByRole('columnheader', { name: /Klient ▲/ })).toBeVisible();
   const lastNames = async () =>
-    // first line of the cell is "First Last", the phone number is below it
+    // pierwsza linia komórki to "Imię Nazwisko", pod spodem jest telefon
     (await page.locator('tbody tr td:first-child').evaluateAll((tds) => tds.map((td) => td.innerText.split('\n')[0])))
       .map((name) => name.trim().split(' ').at(-1));
   await expect.poll(lastNames).toEqual([...(await lastNames())].sort((a, b) => a.localeCompare(b, 'pl')));

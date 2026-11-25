@@ -7,7 +7,7 @@ export default function Movies({ user }) {
   const [movies, setMovies] = useState([]);
   const [query, setQuery] = useState({ q: '', genre: '', sort: 'title', order: 'asc' });
   const [selected, setSelected] = useState(null);
-  const [editing, setEditing] = useState(null); // {} = new movie
+  const [editing, setEditing] = useState(null); // {} = nowy film
   const [flash, showFlash] = useFlash();
 
   const load = () => listMovies(query).then(setMovies).catch((err) => showFlash('error', err.message));

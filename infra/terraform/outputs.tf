@@ -1,14 +1,14 @@
 output "public_ip" {
-  description = "Public IP address of the VM"
+  description = "Publiczny adres IP maszyny"
   value       = azurerm_public_ip.app.ip_address
 }
 
 output "fqdn" {
-  description = "DNS name of the application"
+  description = "Nazwa DNS aplikacji"
   value       = azurerm_public_ip.app.fqdn
 }
 
 output "ssh_command" {
-  description = "How to log in to the VM"
+  description = "Polecenie do zalogowania na maszynę"
   value       = "ssh -i ~/.ssh/mnbd_azure ${var.admin_username}@${azurerm_public_ip.app.fqdn}"
 }

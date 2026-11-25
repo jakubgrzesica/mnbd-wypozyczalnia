@@ -1,40 +1,40 @@
 variable "subscription_id" {
-  description = "Azure subscription ID"
+  description = "Identyfikator subskrypcji Azure"
   type        = string
 }
 
 variable "location" {
-  description = "Azure region (Azure for Students allows only selected regions; swedencentral had no B2als_v2 capacity)"
+  description = "Region Azure (Azure for Students dopuszcza tylko wybrane; w swedencentral zabrakło maszyn B2als_v2)"
   type        = string
   default     = "denmarkeast"
 }
 
 variable "prefix" {
-  description = "Name prefix for all resources"
+  description = "Przedrostek nazw wszystkich zasobów"
   type        = string
   default     = "mnbd"
 }
 
 variable "dns_label" {
-  description = "DNS label of the public IP: <label>.<location>.cloudapp.azure.com"
+  description = "Etykieta DNS publicznego IP: <etykieta>.<region>.cloudapp.azure.com"
   type        = string
   default     = "mnbd-wypozyczalnia"
 }
 
 variable "vm_size" {
-  description = "VM size (2 vCPU, 4 GB RAM is enough for MongoDB + 3 Node services)"
+  description = "Rozmiar maszyny (2 vCPU i 4 GB RAM wystarczą na MongoDB i 3 usługi Node)"
   type        = string
   default     = "Standard_B2als_v2"
 }
 
 variable "admin_username" {
-  description = "Administrator account on the VM (SSH key login only)"
+  description = "Konto administratora maszyny (logowanie tylko kluczem SSH)"
   type        = string
   default     = "azureuser"
 }
 
 variable "ssh_source_cidrs" {
-  description = "Addresses allowed to connect over SSH"
+  description = "Adresy, z których można łączyć się przez SSH"
   type        = list(string)
   default     = ["0.0.0.0/0"]
 }

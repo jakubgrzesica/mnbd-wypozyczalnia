@@ -23,7 +23,8 @@ export function rentalsRouter(db, client) {
   const customers = db.collection('customers');
   const router = Router();
 
-  // admin: all rentals; user: only own rentals
+  // admin widzi wszystkie wypożyczenia, klient tylko swoje
+  // TODO: brak stronicowania, a historia wypożyczeń będzie rosła
   router.get('/', async (req, res) => {
     const { q, movieId, title, date, status, sort = 'rentedAt', order = 'desc' } = req.query;
     const match = { ...(STATUS_FILTER[status] ?? {}) };
@@ -58,7 +59,7 @@ export function rentalsRouter(db, client) {
     res.json(list);
   });
 
-  // rent a movie: by movie id or title, for a customer given by id or first + last name
+  // wypożyczenie filmu: po id albo tytule, dla klienta podanego przez id albo imię i nazwisko
   router.post('/', async (req, res) => {
     const body = req.body ?? {};
     const isAdmin = req.user.role === 'admin';
@@ -79,8 +80,8 @@ export function rentalsRouter(db, client) {
         const movie = await movies.findOne(movieFilter, { session, collation: PL_CI });
         if (!movie) throw new HttpError(404, 'Nie znaleziono filmu');
 
-        // write to the customer document first: concurrent rentals of the same customer
-        // conflict here, so one transaction is retried and sees the updated count
+        // najpierw zapis w dokumencie klienta: dwa równoczesne wypożyczenia tego samego klienta
+        // zderzą się tutaj, MongoDB powtórzy jedną transakcję i ta zobaczy już nową liczbę
         await customers.updateOne({ _id: customer._id }, { $set: { lastRentalAt: now } }, { session });
 
         const active = await rentals.countDocuments({ 'customer._id': customer._id, active: true }, { session });
@@ -99,7 +100,7 @@ export function rentalsRouter(db, client) {
           returnedAt: null,
           active: true,
         };
-        // the partial unique index on movie._id is the final guard against double rental
+        // unikalny indeks częściowy na movie._id to ostatnia blokada przed podwójnym wypożyczeniem
         rental._id = (await rentals.insertOne(rental, { session })).insertedId;
       });
     } catch (err) {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# One-time setup of the remote Terraform state (resource group + storage account + container).
-# Kept outside Terraform on purpose: `terraform destroy` of the app must never remove its own state.
+# Jednorazowe przygotowanie miejsca na stan Terraform (grupa zasobów + konto Storage + kontener).
+# Celowo poza Terraformem: `terraform destroy` aplikacji nie może usunąć własnego stanu.
 set -euo pipefail
 
 LOCATION="${LOCATION:-swedencentral}"
@@ -10,7 +10,7 @@ SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
 
 az group create --name "$RG" --location "$LOCATION" --tags project=mnbd purpose=tfstate -o none
 
-# storage account names are global: reuse an existing one in the group or create a new one
+# nazwy kont Storage są globalne: używamy istniejącego z grupy albo tworzymy nowe
 SA="$(az storage account list -g "$RG" --query '[0].name' -o tsv)"
 if [ -z "$SA" ]; then
   SA="stmnbdtf$(printf '%06d' $(( (RANDOM * 32768 + RANDOM) % 1000000 )))"

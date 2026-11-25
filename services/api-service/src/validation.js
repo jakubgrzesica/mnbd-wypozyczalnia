@@ -20,7 +20,7 @@ export function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// partial = true for updates: only fields present in body are validated and returned
+// partial = true przy edycji: sprawdzamy i zwracamy tylko przesłane pola
 export function validateMovie(body, { partial = false } = {}) {
   const errors = {};
   const out = {};

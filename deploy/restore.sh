@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Restore a backup made by backup.sh (on the VM, as root).
-#   sudo bash deploy/restore.sh --test <file>   restore into temporary databases, compare counts, drop them
-#   sudo bash deploy/restore.sh <file>          replace the rental and auth databases (asks for confirmation)
+# Odtwarzanie kopii zrobionej przez backup.sh (na serwerze, jako root).
+#   sudo bash deploy/restore.sh --test <plik>   przywraca do baz tymczasowych, porównuje liczby, usuwa je
+#   sudo bash deploy/restore.sh <plik>          podmienia bazy rental i auth (pyta o potwierdzenie)
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/wypozyczalnia}"
@@ -11,12 +11,12 @@ file="${1:?użycie: restore.sh [--test] <plik kopii>}"
 [ -f "$file" ] || { echo "Brak pliku $file" >&2; exit 1; }
 
 cd "$APP_DIR"
-# root credentials: from .env on the server, development defaults locally; passed to the container
-# by variable name only (docker exec -e NAME), so the password never shows up in the process list
+# hasło roota: na serwerze z .env, lokalnie domyślne deweloperskie; do kontenera idzie samą nazwą
+# zmiennej (docker exec -e NAZWA), więc hasło nie pojawia się na liście procesów
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 export MONGO_ROOT_USER="${MONGO_ROOT_USER:-root}" MONGO_ROOT_PASSWORD="${MONGO_ROOT_PASSWORD:-dev-root-pass}"
 compose() { ${COMPOSE:-docker compose -f docker-compose.yml -f docker-compose.prod.yml} "$@"; }
-# tools run inside the mongo container as root (single-quoted on purpose – expanded by sh in the container)
+# narzędzia działają w kontenerze mongo jako root (apostrofy celowo – zmienne rozwija sh w kontenerze)
 restore() {
   compose exec -T -e MONGO_ROOT_USER -e MONGO_ROOT_PASSWORD mongo sh -c \
     'mongorestore -u "$MONGO_ROOT_USER" -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin "$@"' mongorestore "$@"
@@ -42,7 +42,7 @@ fi
 
 read -r -p "Zastąpić bazy rental i auth danymi z $file? [t/N] " answer
 [ "$answer" = t ] || { echo "Anulowano."; exit 1; }
-# whole archive: mongorestore refuses --oplogReplay together with --nsInclude,
-# and without the oplog replay the --oplog backup would not be point-in-time consistent
+# całe archiwum: mongorestore nie pozwala łączyć --oplogReplay z --nsInclude,
+# a bez odtworzenia oplogu kopia z --oplog nie byłaby spójna
 restore --archive --gzip --drop --oplogReplay < "$file"
 echo "Odtworzono z $file."

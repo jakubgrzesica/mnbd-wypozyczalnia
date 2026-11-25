@@ -1,4 +1,4 @@
-// Integration tests against a real MongoDB replica set (transactions). Run: MONGO_URL=... npm run test:integration
+// Testy integracyjne na prawdziwym MongoDB w trybie replica set (transakcje). Uruchomienie: MONGO_URL=... npm run test:integration
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import jwt from 'jsonwebtoken';
@@ -78,7 +78,7 @@ describe('wypożyczenia (MongoDB)', { skip: !MONGO_URL && 'brak MONGO_URL' }, ()
     const results = await Promise.all(
       [3, 4, 5].map((i) => rent(admin, { customerId: String(piotr), movieId: String(movieIds[i]) })),
     );
-    // Piotr has 0 active rentals; all three may succeed, but never more than 3 active in total
+    // Piotr nie ma wypożyczeń; wszystkie trzy mogą przejść, ale nigdy więcej niż 3 aktywne
     const active = await db.collection('rentals').countDocuments({ 'customer._id': piotr, active: true });
     assert.ok(active <= 3);
     assert.equal(results.filter((r) => r.status === 201).length, active);

@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 
-// demo accounts created by db/seed/seed.js
+// konta demo z db/seed/seed.js
 export const ADMIN = { login: 'admin', password: 'Admin123!' };
 
 export const unique = (prefix) => `${prefix} ${Date.now().toString(36)}`;

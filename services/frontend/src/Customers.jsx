@@ -5,7 +5,7 @@ import { Field, Modal, fmtDate, useFlash, useForm } from './ui.jsx';
 export default function Customers() {
   const [customers, setCustomers] = useState([]);
   const [q, setQ] = useState('');
-  const [editing, setEditing] = useState(null); // {} = new customer
+  const [editing, setEditing] = useState(null); // {} = nowy klient
   const [flash, showFlash] = useFlash();
 
   const load = () => listCustomers({ q }).then(setCustomers).catch((err) => showFlash('error', err.message));

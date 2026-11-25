@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# MongoDB backup on the VM. Run by cron every night and by Ansible before each deployment.
-# Keeps backups from the last KEEP_DAYS days.
+# Kopia zapasowa MongoDB na serwerze. Uruchamia ją cron co noc i Ansible przed każdym wdrożeniem.
+# Trzyma kopie z ostatnich KEEP_DAYS dni.
 set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/wypozyczalnia}"
@@ -12,12 +12,12 @@ install -d -m 700 "$BACKUP_DIR"
 trap 'rm -f "$file.tmp"' EXIT
 
 cd "$APP_DIR"
-# root credentials: from .env on the server, development defaults locally; passed to the container
-# by variable name only (docker exec -e NAME), so the password never shows up in the process list
+# hasło roota: na serwerze z .env, lokalnie domyślne deweloperskie; do kontenera idzie samą nazwą
+# zmiennej (docker exec -e NAZWA), więc hasło nie pojawia się na liście procesów
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 export MONGO_ROOT_USER="${MONGO_ROOT_USER:-root}" MONGO_ROOT_PASSWORD="${MONGO_ROOT_PASSWORD:-dev-root-pass}"
 
-# --oplog: consistent point-in-time copy of the replica set even while the app keeps writing
+# --oplog: spójna kopia z jednej chwili, nawet gdy aplikacja w tym czasie zapisuje dane
 ${COMPOSE:-docker compose -f docker-compose.yml -f docker-compose.prod.yml} exec -T \
   -e MONGO_ROOT_USER -e MONGO_ROOT_PASSWORD mongo sh -c \
   'mongodump -u "$MONGO_ROOT_USER" -p "$MONGO_ROOT_PASSWORD" --authenticationDatabase admin --archive --gzip --oplog --quiet' \

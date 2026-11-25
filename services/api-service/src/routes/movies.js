@@ -33,6 +33,7 @@ export function moviesRouter(db) {
 
   router.get('/', async (req, res) => {
     const { q, genre, sort = 'title', order = 'asc', onlyAvailable } = req.query;
+    // $regex bez ^ i bez wielkości liter nie korzysta z indeksu, tylko przegląda kolekcję – przy tej skali to nie problem
     const match = {};
     if (q) match.title = { $regex: escapeRegex(String(q)), $options: 'i' };
     if (genre) match.genre = { $regex: escapeRegex(String(genre)), $options: 'i' };
@@ -45,6 +46,7 @@ export function moviesRouter(db) {
       { $sort: { [field]: order === 'desc' ? -1 : 1, _id: 1 } },
       { $project: { title: 1, genre: 1, director: 1, durationMin: 1, rating: 1, available: 1, dueAt: 1 } },
     ];
+    // TODO: brak stronicowania – cały katalog idzie w jednej odpowiedzi; przy tysiącach filmów dodać skip/limit
     const list = await movies.aggregate(pipeline, { collation: PL_CI }).toArray();
     res.json(list.map((m, i) => ({ lp: i + 1, ...m })));
   });
@@ -73,7 +75,7 @@ export function moviesRouter(db) {
     }
     const updated = await movies.findOneAndUpdate({ _id }, { $set: data }, { returnDocument: 'after' });
     if (!updated) throw new HttpError(404, 'Nie znaleziono filmu');
-    // keep the denormalized title in active rentals in sync
+    // tytuł jest skopiowany do aktywnych wypożyczeń – aktualizujemy go razem
     if (data.title) {
       await rentals.updateMany({ 'movie._id': _id, active: true }, { $set: { 'movie.title': data.title } });
     }

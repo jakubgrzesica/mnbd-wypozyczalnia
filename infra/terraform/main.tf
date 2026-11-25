@@ -4,7 +4,8 @@ locals {
     owner   = "Jakub Grzesica"
   }
 
-  # every *.pub file in ssh_keys/ gets access to the VM (desktop, laptop, CI deploy key)
+  # każdy plik *.pub z ssh_keys/ daje dostęp do maszyny; zmiana tej listy tworzy maszynę od nowa,
+  # dlatego kolejne klucze (CI, laptop) dodaje Ansible
   ssh_public_keys = [for f in fileset("${path.module}/ssh_keys", "*.pub") : trimspace(file("${path.module}/ssh_keys/${f}"))]
 }
 
@@ -14,7 +15,7 @@ resource "azurerm_resource_group" "main" {
   tags     = local.tags
 }
 
-# ---------- network ----------
+# ---------- sieć ----------
 
 resource "azurerm_virtual_network" "main" {
   name                = "vnet-${var.prefix}"
@@ -30,7 +31,7 @@ resource "azurerm_subnet" "app" {
   virtual_network_name = azurerm_virtual_network.main.name
   address_prefixes     = ["10.10.1.0/24"]
 
-  # the subnet references the VNet by name, so recreate it explicitly whenever the VNet is replaced
+  # podsieć wskazuje sieć po nazwie, więc przy wymianie sieci trzeba ją wprost utworzyć od nowa
   lifecycle {
     replace_triggered_by = [azurerm_virtual_network.main.id]
   }
@@ -77,7 +78,7 @@ resource "azurerm_network_security_group" "app" {
     source_address_prefix      = "Internet"
     destination_address_prefix = "*"
   }
-  # everything else inbound is denied by the default NSG rules
+  # cały pozostały ruch przychodzący blokują domyślne reguły NSG
 }
 
 resource "azurerm_subnet_network_security_group_association" "app" {
@@ -109,7 +110,7 @@ resource "azurerm_network_interface" "app" {
   }
 }
 
-# ---------- virtual machine ----------
+# ---------- maszyna wirtualna ----------
 
 resource "azurerm_linux_virtual_machine" "app" {
   name                  = "vm-${var.prefix}-app"

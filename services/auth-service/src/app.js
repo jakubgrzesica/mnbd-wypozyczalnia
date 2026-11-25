@@ -11,8 +11,8 @@ export function createApp({ db, config, apiClient, limiter = createLoginLimiter(
   const users = db.collection('users');
   const app = express();
   app.disable('x-powered-by');
-  // requests come through Caddy and nginx on the private Docker network;
-  // trust them so req.ip is the real client address from X-Forwarded-For
+  // żądania przechodzą przez Caddy i nginx w prywatnej sieci Dockera; ufamy im,
+  // żeby req.ip był prawdziwym adresem klienta z X-Forwarded-For
   app.set('trust proxy', 'loopback, uniquelocal');
   setInterval(() => limiter.prune(), 10 * 60 * 1000).unref();
   app.use(express.json({ limit: '20kb' }));
@@ -66,7 +66,7 @@ export function createApp({ db, config, apiClient, limiter = createLoginLimiter(
       return res.status(429).json({ error: `Zbyt wiele nieudanych prób logowania – spróbuj za ${Math.ceil(wait / 60)} min` });
     }
     const user = await users.findOne({ login }, { collation: CI });
-    // same message for unknown login and bad password: no user enumeration
+    // ten sam komunikat dla złego loginu i hasła – nie da się sprawdzić, czy login istnieje
     if (!user || !(await verifyPassword(password, user.passwordHash))) {
       limiter.fail(key);
       return res.status(401).json({ error: 'Nieprawidłowy login lub hasło' });
@@ -85,7 +85,7 @@ export function createApp({ db, config, apiClient, limiter = createLoginLimiter(
     }
   });
 
-  // Called by api-service when an admin deletes a customer
+  // wywoływane przez api-service, gdy admin usuwa klienta
   app.delete('/internal/users/by-customer/:customerId', async (req, res) => {
     if (req.headers['x-internal-key'] !== config.internalKey) return res.status(403).json({ error: 'Brak dostępu' });
     if (!ObjectId.isValid(req.params.customerId)) return res.status(400).json({ error: 'Niepoprawny identyfikator' });

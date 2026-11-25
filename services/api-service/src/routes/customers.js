@@ -64,7 +64,7 @@ export function customersRouter(db, authClient) {
     const data = validateCustomer(req.body, { partial: true });
     const updated = await customers.findOneAndUpdate({ _id }, { $set: data }, { returnDocument: 'after' });
     if (!updated) throw new HttpError(404, 'Nie znaleziono klienta');
-    // keep the customer snapshot embedded in active rentals in sync
+    // dane klienta są skopiowane do aktywnych wypożyczeń – aktualizujemy je razem
     const snapshot = Object.fromEntries(Object.entries(data).map(([k, v]) => [`customer.${k}`, v]));
     if (Object.keys(snapshot).length) {
       await rentals.updateMany({ 'customer._id': _id, active: true }, { $set: snapshot });
@@ -79,6 +79,8 @@ export function customersRouter(db, authClient) {
     }
     const customer = await customers.findOne({ _id });
     if (!customer) throw new HttpError(404, 'Nie znaleziono klienta');
+    // dwie usługi bez wspólnej transakcji: jeśli po usunięciu konta nie uda się usunąć klienta,
+    // zostanie klient bez loginu – ponowne usunięcie kończy sprawę (404 z auth-service jest pomijane)
     await authClient.deleteUserAccount(String(_id));
     await customers.deleteOne({ _id });
     res.status(204).end();
@@ -87,7 +89,7 @@ export function customersRouter(db, authClient) {
   return router;
 }
 
-// Called by auth-service during registration
+// wywoływane przez auth-service przy rejestracji
 export function internalCustomersRouter(db) {
   const customers = db.collection('customers');
   const router = Router();
@@ -98,7 +100,7 @@ export function internalCustomersRouter(db) {
     res.status(201).json({ _id: insertedId });
   });
 
-  // compensation when user creation fails after the customer was created
+  // kompensacja: klient już powstał, ale nie udało się założyć konta
   router.delete('/:id', async (req, res) => {
     await customers.deleteOne({ _id: parseId(req.params.id) });
     res.status(204).end();

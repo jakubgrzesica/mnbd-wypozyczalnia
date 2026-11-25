@@ -32,7 +32,7 @@ export function Field({ label, as, ...props }) {
   );
 }
 
-// flash message shown above the content: { type: 'ok' | 'error', text }
+// komunikat nad treścią: { type: 'ok' | 'error', text }
 export function useFlash() {
   const [flash, setFlash] = useState(null);
   const show = (type, text) => {

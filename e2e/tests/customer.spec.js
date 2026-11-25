@@ -4,7 +4,7 @@ import { ADMIN, fillForm, flash, login, tab, unique } from './helpers.js';
 test('rejestracja klienta, wypożyczenie, moje wypożyczenia, brak zwrotu i panelu admina', async ({ page }) => {
   const user = { login: unique('e2e').replace(' ', '.'), password: 'Testowe123' };
 
-  // a fresh movie, so the customer always has something available to rent
+  // nowy film, żeby klient zawsze miał co wypożyczyć
   const title = unique('Nowość');
   await login(page, ADMIN);
   await page.getByRole('button', { name: 'Dodaj film' }).click();

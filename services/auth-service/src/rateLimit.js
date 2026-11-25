@@ -1,7 +1,7 @@
-// In-memory limit of failed logins per (IP, login). Good enough for a single auth-service instance;
-// TODO: move to MongoDB/Redis if auth-service is ever scaled to more than one container.
+// Limit nieudanych logowań dla pary (IP, login), trzymany w pamięci. Wystarcza przy jednym kontenerze auth-service.
+// TODO: przy kilku kontenerach przenieść licznik do MongoDB/Redis (restart usługi też go zeruje)
 export function createLoginLimiter({ maxFailures = 5, windowMs = 15 * 60 * 1000, now = Date.now } = {}) {
-  const failures = new Map(); // key -> { count, resetAt }
+  const failures = new Map(); // klucz -> { liczba prób, kiedy wyzerować }
 
   const entry = (key) => {
     const e = failures.get(key);
@@ -13,7 +13,7 @@ export function createLoginLimiter({ maxFailures = 5, windowMs = 15 * 60 * 1000,
   };
 
   return {
-    // seconds until the next attempt is allowed, 0 when not blocked
+    // ile sekund do następnej próby, 0 gdy nie ma blokady
     retryAfter(key) {
       const e = entry(key);
       return e && e.count >= maxFailures ? Math.ceil((e.resetAt - now()) / 1000) : 0;
@@ -26,7 +26,7 @@ export function createLoginLimiter({ maxFailures = 5, windowMs = 15 * 60 * 1000,
     reset(key) {
       failures.delete(key);
     },
-    // drop expired entries so the map does not grow forever
+    // usuwamy wygasłe wpisy, żeby mapa nie rosła bez końca
     prune() {
       for (const [key, e] of failures) if (e.resetAt <= now()) failures.delete(key);
     },

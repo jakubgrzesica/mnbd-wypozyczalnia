@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Deploys the last commit to the Azure VM. Usage: bash infra/ansible/deploy.sh [extra ansible-playbook args]
+# Wdraża ostatni commit na maszynę w Azure. Użycie: bash infra/ansible/deploy.sh [dodatkowe opcje ansible-playbook]
 set -euo pipefail
 
 cd "$(dirname "$0")"
 ROOT="$(git rev-parse --show-toplevel)"
 KEY="${SSH_KEY:-$HOME/.ssh/mnbd_azure}"
 
-# Windows paths for Docker Desktop when running from Git Bash
+# ścieżki w formacie Windows dla Docker Desktop przy uruchomieniu z Git Bash
 to_host() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
 
 mkdir -p .build

@@ -1,5 +1,5 @@
-// Initial data for the video rental. Run with mongosh; safe to re-run (skips when data exists).
-// Demo logins: admin / Admin123!, users anowak, pwisniewski, kwojcik, mkaminski, tlewandowski / Haslo123!
+// Dane startowe wypożyczalni. Uruchamiane przez mongosh; ponowne uruchomienie nic nie psuje (gdy dane są, pomija).
+// Konta demo: admin / Admin123!, klienci anowak, pwisniewski, kwojcik, mkaminski, tlewandowski / Haslo123!
 
 const rental = db.getSiblingDB('rental');
 const auth = db.getSiblingDB('auth');
@@ -13,7 +13,7 @@ const now = new Date();
 const daysAgo = (d, h = 0) => new Date(now.getTime() - (d * 24 + h) * 3600 * 1000);
 const plus2d = (date) => new Date(date.getTime() + 2 * 24 * 3600 * 1000);
 
-// ---------- schema validation ----------
+// ---------- walidacja dokumentów ----------
 rental.createCollection('movies', {
   validator: {
     $jsonSchema: {
@@ -82,7 +82,7 @@ auth.createCollection('users', {
   },
 });
 
-// ---------- movies ----------
+// ---------- filmy ----------
 const m = (n) => ObjectId('651000000000000000000' + String(n).padStart(3, '0'));
 const movies = [
   ['Skazani na Shawshank', 'Dramat', 'Frank Darabont', 142, 9.3, 'Niesłusznie skazany bankier odnajduje nadzieję i przyjaźń w więzieniu Shawshank.', ['Tim Robbins', 'Morgan Freeman', 'Bob Gunton'], 60],
@@ -110,7 +110,7 @@ const movies = [
 }));
 rental.movies.insertMany(movies);
 
-// ---------- customers + user accounts ----------
+// ---------- klienci + konta ----------
 const c = (n) => ObjectId('650000000000000000000' + String(n).padStart(3, '0'));
 const customers = [
   ['Anna', 'Nowak', 'Katowice, ul. Bankowa 12/4', '+48 600 100 201', 'anowak', 40],
@@ -138,7 +138,7 @@ auth.users.insertMany([
   })),
 ]);
 
-// ---------- rentals: 4 active (one overdue) + 2 returned ----------
+// ---------- wypożyczenia: 4 aktywne (jedno po terminie) + 2 zwrócone ----------
 const snap = (i) => {
   const { _id, firstName, lastName, phone } = customers[i].customer;
   return { _id, firstName, lastName, phone };
@@ -156,7 +156,7 @@ rental.rentals.insertMany([
   rent(0, 2, daysAgo(1, 3)),
   rent(0, 4, daysAgo(0, 5)),
   rent(1, 5, daysAgo(1, 10)),
-  rent(2, 8, daysAgo(3, 2)), // overdue
+  rent(2, 8, daysAgo(3, 2)), // po terminie
   rent(3, 0, daysAgo(10), daysAgo(8, 4)),
   rent(4, 9, daysAgo(5), daysAgo(4)),
 ]);

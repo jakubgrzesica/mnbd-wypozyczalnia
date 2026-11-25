@@ -1,8 +1,8 @@
-# Production overrides, used together with docker-compose.yml:
+# Ustawienia produkcyjne, używane razem z docker-compose.yml:
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-# Secrets and the public address come from the .env file next to this file (created by Ansible).
+# Sekrety i adres strony są w pliku .env obok (tworzy go Ansible).
 
-# on the server every password must come from .env – never fall back to the development defaults
+# na serwerze każde hasło musi być w .env – bez cichego użycia haseł deweloperskich
 x-mongo-env: &mongo-env
   MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD is required}
   MONGO_AUTH_PASSWORD: ${MONGO_AUTH_PASSWORD:?MONGO_AUTH_PASSWORD is required}
@@ -37,7 +37,7 @@ services:
     ports: !reset []
     restart: unless-stopped
 
-  # the only container reachable from the internet: terminates HTTPS (Let's Encrypt) and proxies to nginx
+  # jedyny kontener dostępny z internetu: obsługuje HTTPS (Let's Encrypt) i przekazuje ruch do nginx
   caddy:
     image: caddy:2.10-alpine
     ports:

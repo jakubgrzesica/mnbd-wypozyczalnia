@@ -1,6 +1,6 @@
 import { MongoClient } from 'mongodb';
 
-// Polish collation, strength 2 = case-insensitive ("Matrix" == "matrix")
+// polskie sortowanie, strength 2 = bez rozróżniania wielkości liter ("Matrix" == "matrix")
 export const PL_CI = { locale: 'pl', strength: 2 };
 
 export async function connect(url, dbName) {
@@ -18,7 +18,7 @@ export async function ensureIndexes(db) {
   ]);
   await db.collection('customers').createIndexes([{ key: { lastName: 1, firstName: 1 }, name: 'name' }]);
   await db.collection('rentals').createIndexes([
-    // one copy per movie: at most one active rental of a given movie
+    // każdy film ma jeden egzemplarz: najwyżej jedno aktywne wypożyczenie danego filmu
     {
       key: { 'movie._id': 1 },
       name: 'movie_active_unique',
