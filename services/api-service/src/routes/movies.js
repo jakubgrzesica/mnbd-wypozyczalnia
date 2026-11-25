@@ -33,7 +33,8 @@ export function moviesRouter(db) {
 
   router.get('/', async (req, res) => {
     const { q, genre, sort = 'title', order = 'asc', onlyAvailable } = req.query;
-    // $regex bez ^ i bez wielkości liter nie korzysta z indeksu, tylko przegląda kolekcję – przy tej skali to nie problem
+    // $regex nie zawęża indeksu tytułu (indeks ma collation, regex jej nie używa), więc baza przechodzi wszystkie klucze
+    // i dokumenty – sprawdzone explain(): 12/12 dla jednego wyniku; przy tej skali to nie problem
     const match = {};
     if (q) match.title = { $regex: escapeRegex(String(q)), $options: 'i' };
     if (genre) match.genre = { $regex: escapeRegex(String(genre)), $options: 'i' };

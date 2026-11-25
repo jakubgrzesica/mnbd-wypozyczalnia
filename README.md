@@ -163,7 +163,8 @@ zmiana kluczy w Terraformie tworzy maszynę od nowa.
 ## Znane ograniczenia
 
 - Brak stronicowania list filmów, klientów i wypożyczeń – wszystko idzie w jednej odpowiedzi.
-- Wyszukiwanie przez `$regex` bez rozróżniania wielkości liter nie korzysta z indeksów (przegląd kolekcji).
+- Wyszukiwanie przez `$regex` nie zawęża indeksu tytułu (indeks ma collation, regex jej nie używa) – baza przechodzi
+  wszystkie klucze i dokumenty (`explain()`: 12/12 przy jednym wyniku).
 - Tokenów JWT nie da się unieważnić: usunięty klient lub zmieniona rola działa do wygaśnięcia tokenu (2 h).
 - Usuwanie klienta obejmuje dwie usługi bez wspólnej transakcji (najpierw konto, potem profil).
 - Limit prób logowania jest w pamięci auth-service: restart go zeruje, nie zadziała przy kilku instancjach.
