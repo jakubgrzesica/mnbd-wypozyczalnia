@@ -201,8 +201,8 @@ bazy i usług, wymagane sekrety z .env, automatyczny restart kontenerów.</p>
   <li>Integracyjne (8): API na prawdziwym MongoDB w trybie replica set – wypożyczenie, limit 3, równoczesne wypożyczenia,
     zwroty i uprawnienia, blokady usuwania, wyszukiwanie.</li>
   <li>Smoke test: cały docker compose w CI – dane startowe, 401 bez tokenu, logowanie.</li>
-  <li>E2E (Playwright, 6): przeglądarka klika po aplikacji jak użytkownik – katalog i wyszukiwanie, CRUD filmu z duplikatem,
-    wypożyczenie klientowi z blokadami i zwrotem, filtry i sortowanie, rejestracja klienta z wypożyczeniem, błędne logowanie.</li>
+  <li>E2E (Playwright, 7): przeglądarka klika po aplikacji jak użytkownik – katalog i wyszukiwanie, CRUD filmu z duplikatem,
+    wypożyczenie klientowi z blokadami i zwrotem, filtry i sortowanie, wyszukiwanie po id filmu, rejestracja klienta z wypożyczeniem, błędne logowanie.</li>
   <li>Kolejność w potoku: testy jednostkowe, integracyjne, build, walidacja Terraform → smoke + e2e → wdrożenie.
     Błąd testu zatrzymuje wdrożenie; przy błędzie e2e raport Playwright (zrzuty, ślad) jest zapisywany jako artefakt.</li>
 </ul>'''),

@@ -1,25 +1,26 @@
-$ gh run view 45594123194
+$ gh run view 46406667155
 
-✓ main CI/CD · 45594123194
+✓ main CI/CD · 46406667155
 Triggered via push about 5 minutes ago
 
 JOBS
-✓ Walidacja Terraform in 11s (ID 139135596993)
-✓ Testy integracyjne (MongoDB) in 24s (ID 139135597038)
-✓ Testy jednostkowe (api-service) in 8s (ID 139135597050)
-✓ Build frontendu in 13s (ID 139135597164)
-✓ Testy jednostkowe (auth-service) in 8s (ID 139135597233)
-✓ Smoke test i testy e2e (Playwright) in 3m13s (ID 139135824575)
-✓ Wdrożenie na Azure (CD) in 1m6s (ID 139137657828)
+✓ Walidacja Terraform in 11s (ID 141806694797)
+✓ Build frontendu in 20s (ID 141806695079)
+✓ Testy jednostkowe (auth-service) in 7s (ID 141806695120)
+✓ Testy integracyjne (MongoDB) in 29s (ID 141806695177)
+✓ Testy jednostkowe (api-service) in 11s (ID 141806695339)
+✓ Smoke test i testy e2e (Playwright) in 3m5s (ID 141806973764)
+✓ Wdrożenie na Azure (CD) in 1m4s (ID 141808691300)
 
 # testy e2e (zadanie: Smoke test i testy e2e)
-✓  1 [chromium] › katalog: lista, wyszukiwanie i oznaczenie filmów wypożyczonych (1.7s)
-✓  2 [chromium] › film: dodanie, duplikat tytułu, edycja, usunięcie (2.5s)
-✓  3 [chromium] › wypożyczenie klientowi, blokada usunięcia, zwrot (3.2s)
-✓  4 [chromium] › wypożyczenia: filtr po terminie i sortowanie (2.5s)
-✓  5 [chromium] › rejestracja klienta, wypożyczenie, moje wypożyczenia, brak zwrotu i panelu admina (3.0s)
-✓  6 [chromium] › błędne logowanie pokazuje komunikat (1.2s)
-6 passed (15.4s)
+✓  1 [chromium] › katalog: lista, wyszukiwanie i oznaczenie filmów wypożyczonych (2.4s)
+✓  2 [chromium] › film: dodanie, duplikat tytułu, edycja, usunięcie (2.3s)
+✓  3 [chromium] › wypożyczenie klientowi, blokada usunięcia, zwrot (3.4s)
+✓  4 [chromium] › wypożyczenia: filtr po terminie i sortowanie (2.4s)
+✓  5 [chromium] › wypożyczenia: wyszukiwanie po id filmu (1.6s)
+✓  6 [chromium] › rejestracja klienta, wypożyczenie, moje wypożyczenia, brak zwrotu i panelu admina (3.0s)
+✓  7 [chromium] › błędne logowanie pokazuje komunikat (1.2s)
+7 passed (17.8s)
 
 # testy integracyjne
 ✔ wypożyczenie po imieniu, nazwisku i tytule; termin zwrotu +48 h 
@@ -36,7 +37,7 @@ JOBS
 ℹ fail 0
 
 # wdrożenie (Ansible)
-Wdrażany commit: 708752d README: dokumentacja techniczna (szybki start, zmienne środowiskowe, API, testy, wdrożenie, znane ograniczenia)
+Wdrażany commit: ac8e402 frontend: wyszukiwanie wypożyczeń po id filmu, id filmu w szczegółach (administrator)
 TASK [Gathering Facts]
 TASK [Pakiety bazowe]
 TASK [Katalog na klucze repozytoriów]
@@ -60,5 +61,5 @@ TASK [Aplikacja odpowiada przez HTTPS]
 TASK [Usługi odpowiadają przez HTTPS (api-service, auth-service)]
 TASK [Stan kontenerów]
 TASK [Podsumowanie]
-kopia OK: /var/backups/wypozyczalnia/mongo-20261125-102529.archive.gz
+kopia OK: /var/backups/wypozyczalnia/mongo-20261130-111359.archive.gz
 ok=23   changed=3    unreachable=0    failed=0
