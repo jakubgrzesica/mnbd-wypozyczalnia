@@ -5,10 +5,12 @@ import { Field, SortHeader, fmtDateTime, useFlash } from './ui.jsx';
 export default function Rentals({ user }) {
   const isAdmin = user.role === 'admin';
   const [rentals, setRentals] = useState([]);
-  const [query, setQuery] = useState({ q: '', title: '', date: '', status: '', sort: 'rentedAt', order: 'desc' });
+  const [query, setQuery] = useState({ q: '', movieId: '', title: '', date: '', status: '', sort: 'rentedAt', order: 'desc' });
   const [flash, showFlash] = useFlash();
 
-  const load = () => listRentals(query).then(setRentals).catch((err) => showFlash('error', err.message));
+  // id filmu wysyłamy dopiero, gdy jest kompletny (24 znaki), żeby nie pokazywać błędu w trakcie wpisywania
+  const params = () => ({ ...query, movieId: /^[0-9a-f]{24}$/i.test(query.movieId.trim()) ? query.movieId.trim() : '' });
+  const load = () => listRentals(params()).then(setRentals).catch((err) => showFlash('error', err.message));
 
   useEffect(() => {
     const t = setTimeout(load, 250);
@@ -35,6 +37,7 @@ export default function Rentals({ user }) {
         <h2>Szukaj</h2>
         {isAdmin && <Field label="Klient (nazwisko, tel., id)" value={query.q} onChange={set('q')} />}
         <Field label="Tytuł filmu" value={query.title} onChange={set('title')} />
+        {isAdmin && <Field label="Id filmu" value={query.movieId} onChange={set('movieId')} />}
         <Field label="Dzień wypożyczenia" type="date" value={query.date} onChange={set('date')} />
         <label>
           Status

@@ -107,3 +107,15 @@ test('wypożyczenia: filtr po terminie i sortowanie', async ({ page }) => {
       .map((name) => name.trim().split(' ').at(-1));
   await expect.poll(lastNames).toEqual([...(await lastNames())].sort((a, b) => a.localeCompare(b, 'pl')));
 });
+
+test('wypożyczenia: wyszukiwanie po id filmu', async ({ page }) => {
+  await page.locator('tbody tr', { hasText: 'Matrix' }).click();
+  const id = (await page.locator('.modal').getByText('id filmu:').textContent()).replace('id filmu:', '').trim();
+  expect(id).toMatch(/^[0-9a-f]{24}$/);
+  await page.locator('.vhs-spine button').click();
+
+  await tab(page, 'Wypożyczenia');
+  await page.locator('aside').getByLabel('Id filmu').fill(id);
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await expect(page.locator('tbody tr')).toContainText('Matrix');
+});

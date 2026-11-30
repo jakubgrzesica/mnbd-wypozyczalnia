@@ -133,6 +133,7 @@ function MovieDetails({ movie, isAdmin, onClose, onEdit, onDone }) {
       <p className="muted">
         W kolekcji od {fmtDate(movie.addedAt)} · {movie.available ? 'dostępny' : `wypożyczony do ${fmtDate(movie.dueAt)}`}
       </p>
+      {isAdmin && <p className="muted small mono">id filmu: {movie._id}</p>}
       {error && <p className="error">{error}</p>}
 
       {movie.available && (
