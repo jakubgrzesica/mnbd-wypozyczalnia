@@ -82,17 +82,19 @@ katalog filmów, klienci, wypożyczenia i zwroty, panel administratora i klienta
 na mikrousługi w kontenerach Docker, wdrożona na maszynę wirtualną w Microsoft Azure.</p>
 <ul>
   <li>Adres aplikacji: https://mnbd-wypozyczalnia.denmarkeast.cloudapp.azure.com</li>
+  <li>Repozytorium z kodem: <a href="https://github.com/jakubgrzesica/mnbd-wypozyczalnia">https://github.com/jakubgrzesica/mnbd-wypozyczalnia</a></li>
   <li>Technologie: Node.js 24 (Express), React, MongoDB 7.0, nginx, Caddy, Docker Compose, Terraform, Ansible,
     GitHub Actions, Playwright.</li>
 </ul>
 <pre class="diagram">{html.escape(DIAGRAM)}</pre>
-<p>Kryteria oceny i rozdziały:</p>
+<p><b>Spełnione kryteria oceny: wszystkie, od dst do bdb.</b> Każdemu kryterium odpowiada osobny rozdział
+(strony podane na stronie tytułowej):</p>
 <ul>
-  <li>dst – aplikacja CRUD z wdrożeniem w chmurze i potokiem CI/CD</li>
-  <li>dst+ – bezpieczeństwo przesyłania (HTTPS) i przechowywania danych (hasła, sekrety)</li>
-  <li>db – wdrożenie jako maszyna wirtualna (Terraform + Ansible) i kontenery (docker compose)</li>
-  <li>db+ – architektura mikrousług: komunikujące się kontenery</li>
-  <li>bdb – testy jednostkowe i e2e w potoku CI/CD</li>
+  <li>dst – aplikacja CRUD z wdrożeniem w chmurze i potokiem CI/CD – <b>spełnione</b></li>
+  <li>dst+ – bezpieczeństwo przesyłania (HTTPS) i przechowywania danych (hasła, sekrety) – <b>spełnione</b></li>
+  <li>db – wdrożenie jako maszyna wirtualna (Terraform + Ansible) i kontenery (docker compose) – <b>spełnione</b></li>
+  <li>db+ – architektura mikrousług: komunikujące się kontenery – <b>spełnione</b></li>
+  <li>bdb – testy jednostkowe i e2e w potoku CI/CD – <b>spełnione</b></li>
 </ul>'''),
 
     chapter('dst', 'aplikacja CRUD wdrożona w chmurze z potokiem CI/CD'),
